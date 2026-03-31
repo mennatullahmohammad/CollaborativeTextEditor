@@ -28,11 +28,13 @@ public class CharCRDT {
         });
     }
     public void setDelete(CharNode CN, boolean value){
-        CN.deleted=value;
+        CN.deleted = value;
     }
+
     public void setBold(CharNode CN, boolean value) {
         CN.bold = value;
     }
+
     public void setItalic(CharNode CN, boolean value) {
         CN.italic = value;
     }
