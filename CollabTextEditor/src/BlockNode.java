@@ -8,7 +8,7 @@ public class BlockNode {
     String PID;
     boolean deleted = false;
     CharCRDT content;
-    List<BlockNode> children = new ArrayList<BlockNode>();
+    //List<BlockNode> children = new ArrayList<BlockNode>(); ->not needed, list in block CRDT
 
     public BlockNode(int uId, String parentId){
         UID = uId;

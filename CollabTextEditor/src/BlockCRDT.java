@@ -5,6 +5,8 @@ import java.util.ArrayList;
 public class BlockCRDT {
     BlockNode root;
     HashMap<String, BlockNode> map;
+    HashMap<String, List<BlockNode>> mapChildren;
+
     public BlockCRDT(){
         root = new BlockNode();
         map = new HashMap<>();
@@ -19,8 +21,10 @@ public class BlockCRDT {
         BlockNode newNode = new BlockNode(uId,pId);
         map.put(newNode.ID, newNode);
         BlockNode parent = map.get(pId);
-        parent.children.add(newNode);
-        parent.children.sort((a, b) -> {
+        mapChildren.putIfAbsent(pId, new ArrayList<>());
+        List<BlockNode> children = mapChildren.getOrDefault(pId, new ArrayList<>());
+        children.add(newNode);
+        children.sort((a, b) -> {
             if (b.timestamp != a.timestamp)
                 return Long.compare(b.timestamp, a.timestamp); //higher time first
             return Long.compare(a.UID, b.UID); //lower user id is first
@@ -50,7 +54,8 @@ public class BlockCRDT {
     }
 
     private void traverse(BlockNode node, List<BlockNode> result) {
-        for (BlockNode child : node.children) {
+        List<BlockNode> children = mapChildren.getOrDefault(node.ID, new ArrayList<>());
+        for (BlockNode child : children) {
             if (!child.deleted)
                 result.add(child);
             traverse(child, result); //recursion to search every child
