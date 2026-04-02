@@ -11,6 +11,7 @@ public class BlockCRDT {
         root = new BlockNode();
         map = new HashMap<>();
         map.put(root.ID,root ); //root findable
+        mapChildren = new HashMap<>();
     }
 
     public void Insert(int uId, String pId) {

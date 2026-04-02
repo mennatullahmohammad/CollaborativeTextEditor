@@ -1,6 +1,3 @@
-import java.util.ArrayList;
-import java.util.List;
-
 public class CharNode {
     int uId; //user id only 1-4
     long timestamp;
@@ -10,7 +7,7 @@ public class CharNode {
     boolean deleted = false;
     boolean bold = false;
     boolean italic = false;
-    List<CharNode> children = new ArrayList<CharNode>();
+    //List<CharNode> children = new ArrayList<CharNode>();
 
     public CharNode(int uId, String parentId, char l ){ //uId is just the number (1-4) without timestamp
         this.uId = uId;
