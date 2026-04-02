@@ -7,11 +7,12 @@ public class CharNode {
     boolean deleted = false;
     boolean bold = false;
     boolean italic = false;
+    static long counter = 0;
     //List<CharNode> children = new ArrayList<CharNode>();
 
     public CharNode(int uId, String parentId, char l ){ //uId is just the number (1-4) without timestamp
         this.uId = uId;
-        timestamp = System.currentTimeMillis();
+        timestamp = counter++;
         id = uId + ":" + timestamp;
         pId=parentId;
         letter=l;

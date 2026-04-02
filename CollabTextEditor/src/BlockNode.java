@@ -8,14 +8,24 @@ public class BlockNode {
     String PID;
     boolean deleted = false;
     CharCRDT content;
+    static long counter = 0;
     //List<BlockNode> children = new ArrayList<BlockNode>(); ->not needed, list in block CRDT
 
     public BlockNode(int uId, String parentId){
         UID = uId;
-        timestamp = System.currentTimeMillis();
+        timestamp = counter++;
         ID = UID + ":" + timestamp;
         PID = parentId;
         content = new CharCRDT();
+    }
+
+    public BlockNode(int uId, String pId, long timestamp) {
+        this.UID = uId;
+        this.timestamp = timestamp;
+        this.ID = uId + ":" + timestamp;
+        this.PID = pId;
+        this.content = new CharCRDT();
+        this.deleted = false;
     }
 
     public BlockNode() { // root

@@ -9,7 +9,7 @@ public class CharCRDT {
 
     private void treeTraversal(CharNode currentNode, StringBuilder sb) { //preorder traversal
         List<CharNode> children = mapChildren.get(currentNode.id);
-        if(children == null) return;
+        if(children == null || children.isEmpty()) return;
         for(CharNode child : children) {
             if (!child.deleted) {
                 sb.append(child.letter);
@@ -71,6 +71,33 @@ public class CharCRDT {
         StringBuilder sb=new StringBuilder();
         treeTraversal(root, sb);
         return sb.toString();
+    }
+
+    public List<CharNode> getOrderedChars() {
+        List<CharNode> result = new ArrayList<>();
+        collectOrdered(root, result);
+        return result;
+    }
+
+    private void collectOrdered(CharNode node, List<CharNode> result) {
+        List<CharNode> children = mapChildren.getOrDefault(node.id, new ArrayList<>());
+        for (CharNode child : children) {
+            result.add(child);
+            collectOrdered(child, result);
+        }
+    }
+
+    public void appendText(int uId, String text) {
+        String lastId = root.id;
+        List<CharNode> ordered = getOrderedChars();
+        for (CharNode n : ordered) {
+            if (!n.deleted) lastId = n.id;
+        }
+        for (char c : text.toCharArray()) {
+            Insert(uId, lastId, c);
+            List<CharNode> children = mapChildren.get(lastId);
+            lastId = children.getLast().id;
+        }
     }
 }
 

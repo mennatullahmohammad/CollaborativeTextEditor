@@ -21,14 +21,28 @@ public class BlockCRDT {
         }
         BlockNode newNode = new BlockNode(uId,pId);
         map.put(newNode.ID, newNode);
-        BlockNode parent = map.get(pId);
-        mapChildren.putIfAbsent(pId, new ArrayList<>());
-        List<BlockNode> children = mapChildren.getOrDefault(pId, new ArrayList<>());
+        List<BlockNode> children = mapChildren.computeIfAbsent(pId, k -> new ArrayList<>());
         children.add(newNode);
         children.sort((a, b) -> {
             if (b.timestamp != a.timestamp)
                 return Long.compare(b.timestamp, a.timestamp); //higher time first
             return Long.compare(a.UID, b.UID); //lower user id is first
+        });
+    }
+
+    public void InsertWithTimestamp(int uId, String pId, long timestamp) {
+        if (map.get(pId) == null) {
+            System.err.println("Error! couldn't locate parent");
+            return;
+        }
+        BlockNode newNode = new BlockNode(uId, pId, timestamp);
+        map.put(newNode.ID, newNode);
+        List<BlockNode> children = mapChildren.computeIfAbsent(pId, k -> new ArrayList<>());
+        children.add(newNode);
+        children.sort((a, b) -> {
+            if (b.timestamp != a.timestamp)
+                return Long.compare(b.timestamp, a.timestamp);
+            return Long.compare(a.UID, b.UID);
         });
     }
 
@@ -43,9 +57,8 @@ public class BlockCRDT {
     }
 
     //get block by id
-    public BlockNode getBlock(String Id){
-        BlockNode block = map.get(Id); //get block by id
-        return block;
+    public BlockNode getBlock(String Id){//get block by id
+        return map.get(Id);
     }
 
     public List<BlockNode> getOrderedBlocks() {
@@ -63,8 +76,98 @@ public class BlockCRDT {
         }
     }
 
-    // todo:needs get text in character crdt
-    public void getText() {
-        return;
+    public String getText() {
+        StringBuilder result = new StringBuilder();
+        List<BlockNode> blocks = getOrderedBlocks();
+
+        for (int i = 0; i < blocks.size(); i++){
+            if (!blocks.get(i).deleted){
+                result.append(blocks.get(i).content.buildText());
+                result.append("\n");
+            }
+        }
+        return result.toString();
+    }
+
+    public void splitBlock(String blockID, String charID){
+        BlockNode originalBlock = map.get(blockID);
+        if(originalBlock == null)
+            return;
+
+        BlockNode newBlock = new BlockNode(originalBlock.UID, originalBlock.PID);
+        map.put(newBlock.ID, newBlock);
+
+        List<BlockNode> siblings = mapChildren.computeIfAbsent(originalBlock.PID, k -> new ArrayList<>());
+        siblings.add(newBlock);
+
+        CharCRDT old = originalBlock.content;
+        CharCRDT newc = newBlock.content;
+        boolean move = false;
+
+        for (CharNode node : originalBlock.content.map.values()) {
+            if (node.id.equals(charID)) {
+                move = true;
+                continue;
+            }
+
+            if (move && !node.deleted) {
+                newBlock.content.Insert(node.uId, node.pId, node.letter);
+                node.deleted = true;
+            }
+        }
+    }
+
+    public void moveBlock(String blockID, String newPID){
+        BlockNode block = map.get(blockID);
+        if (block == null) {
+            System.out.println("Block not found");
+            return;
+        }
+
+        List<BlockNode> old = mapChildren.get(block.PID);
+        if(old != null)
+            old.remove(block);
+
+        block.PID = newPID;
+
+        List<BlockNode> newList = mapChildren.get(newPID);
+        if (newList == null) {
+            newList = new ArrayList<BlockNode>();
+            mapChildren.put(newPID, newList);
+        }
+        newList.add(block);
+    }
+
+    public void copyBlock(String srcID, String newPID){
+        BlockNode source = map.get(srcID);
+        if (source == null) {
+            System.out.println("Source block not found");
+            return;
+        }
+
+        BlockNode newBlock = new BlockNode(source.UID, newPID);
+        map.put(newBlock.ID, newBlock);
+
+        List<BlockNode> children = mapChildren.computeIfAbsent(newPID, k -> new ArrayList<>());
+        children.add(newBlock);
+
+        for (CharNode node : source.content.map.values()) {
+            if (!node.deleted) {
+                newBlock.content.Insert(node.uId, node.pId, node.letter);
+            }
+        }
+    }
+
+    public void pasteContent(String fromID, String toID) {
+        BlockNode from = map.get(fromID);
+        BlockNode to = map.get(toID);
+
+        if (from == null || to == null) return;
+
+        for (CharNode node : from.content.map.values()) {
+            if (!node.deleted) {
+                to.content.Insert(node.uId, node.pId, node.letter);
+            }
+        }
     }
 }
