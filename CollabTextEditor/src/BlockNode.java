@@ -13,8 +13,7 @@ public class BlockNode {
 
     public BlockNode(int uId, String parentId){
         UID = uId;
-        timestamp = counter++;
-        ID = UID + ":" + timestamp;
+        ID = UID + ":" + counter++;
         PID = parentId;
         content = new CharCRDT();
     }

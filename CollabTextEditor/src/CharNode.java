@@ -12,8 +12,7 @@ public class CharNode {
 
     public CharNode(int uId, String parentId, char l ){ //uId is just the number (1-4) without timestamp
         this.uId = uId;
-        timestamp = counter++;
-        id = uId + ":" + timestamp;
+        id = uId + ":" + counter++;
         pId=parentId;
         letter=l;
     }
