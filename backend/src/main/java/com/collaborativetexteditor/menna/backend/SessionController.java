@@ -16,7 +16,7 @@ public class SessionController {
     }
 
     @GetMapping("/{code}/exists")
-    public boolean sessionExists(@PathVariable String code){
+    public boolean sessionExists(@PathVariable("code") String code){
         return sessionManager.codeExists(code);
     }
 }
