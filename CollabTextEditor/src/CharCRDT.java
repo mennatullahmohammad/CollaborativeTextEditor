@@ -31,15 +31,13 @@ public class CharCRDT {
             return;
         }
         CharNode newNode = new CharNode(uId, pId, letter);
+        if (map.containsKey(newNode.id)) return;
         map.put(newNode.id, newNode);
         List<CharNode> children = mapChildren.computeIfAbsent(pId,k -> new ArrayList<>());
         children.add(newNode);
-        children.sort((a, b) -> {
-            if (b.timestamp != a.timestamp)
-                return Long.compare(b.timestamp, a.timestamp); //higher timestamp is prioritized
-            return Long.compare(a.uId, b.uId); //lower uId is prioritized
-        });
+        sortChildren(children);
     }
+
     public void setDelete(String nodeId, boolean value){
         CharNode CN = map.get(nodeId);
         if(CN==null){
@@ -80,7 +78,8 @@ public class CharCRDT {
     }
 
     private void collectOrdered(CharNode node, List<CharNode> result) {
-        List<CharNode> children = mapChildren.getOrDefault(node.id, new ArrayList<>());
+        List<CharNode> children = mapChildren.get(node.id);
+        if (children == null) return;
         for (CharNode child : children) {
             result.add(child);
             collectOrdered(child, result);
@@ -96,8 +95,28 @@ public class CharCRDT {
         for (char c : text.toCharArray()) {
             Insert(uId, lastId, c);
             List<CharNode> children = mapChildren.get(lastId);
-            lastId = children.getLast().id;
+            if (children != null && !children.isEmpty()) {
+                lastId = children.getLast().id;
+            }
         }
+    }
+
+    private void sortChildren(List<CharNode> children) {
+        children.sort((a, b) -> {
+            String[] aParts = a.id.split(":");
+            String[] bParts = b.id.split(":");
+
+            long aCounter = Long.parseLong(aParts[1]);
+            long bCounter = Long.parseLong(bParts[1]);
+
+            if (aCounter != bCounter)
+                return Long.compare(aCounter, bCounter);
+
+            int aUID = Integer.parseInt(aParts[0]);
+            int bUID = Integer.parseInt(bParts[0]);
+
+            return Integer.compare(aUID, bUID);
+        });
     }
 }
 

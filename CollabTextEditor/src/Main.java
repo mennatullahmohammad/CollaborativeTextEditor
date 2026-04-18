@@ -21,9 +21,9 @@ public class Main {
         BlockCRDT doc = new BlockCRDT();
         String blockRoot = doc.root.ID;
 
-        doc.Insert(1, blockRoot);
-        doc.Insert(2, blockRoot);
-        doc.Insert(3, blockRoot);
+        doc.Insert(1, blockRoot, null);
+        doc.Insert(2, blockRoot, null);
+        doc.Insert(3, blockRoot, null);
 
         doc.getOrderedBlocks().getFirst().content.appendText(1, "Hello");
         System.out.println(doc.getText());
@@ -43,18 +43,18 @@ public class Main {
         BlockCRDT user2 = new BlockCRDT();
 
         // User 1 creates two blocks — capture their timestamps
-        user1.Insert(1, user1.root.ID);
-        user1.Insert(2, user1.root.ID);
+        user1.Insert(1, user1.root.ID, null);
+        user1.Insert(2, user1.root.ID, null);
 
         List<BlockNode> u1Blocks = user1.getOrderedBlocks();
-        long ts0 = u1Blocks.get(0).timestamp;
-        long ts1 = u1Blocks.get(1).timestamp;
+        String ts0 = u1Blocks.get(0).ID;
+        String ts1 = u1Blocks.get(1).ID;
         int uid0 = u1Blocks.get(0).UID;
         int uid1 = u1Blocks.get(1).UID;
 
         // User 2 receives same operations with original timestamps, in reverse order
-        user2.InsertWithTimestamp(uid1, user2.root.ID, ts1);
-        user2.InsertWithTimestamp(uid0, user2.root.ID, ts0);
+        user2.Insert(uid1, user2.root.ID, ts1);
+        user2.Insert(uid0, user2.root.ID, ts0);
 
         List<BlockNode> u2Blocks = user2.getOrderedBlocks();
 

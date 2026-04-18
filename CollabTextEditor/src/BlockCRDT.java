@@ -14,36 +14,31 @@ public class BlockCRDT {
         mapChildren = new HashMap<>();
     }
 
-    public void Insert(int uId, String pId) {
-        if (map.get(pId)==null){
-            System.err.println("Error! couldn't locate parent");
-            return;
-        }
-        BlockNode newNode = new BlockNode(uId,pId);
-        map.put(newNode.ID, newNode);
-        List<BlockNode> children = mapChildren.computeIfAbsent(pId, k -> new ArrayList<>());
-        children.add(newNode);
-        children.sort((a, b) -> {
-            if (b.timestamp != a.timestamp)
-                return Long.compare(b.timestamp, a.timestamp); //higher time first
-            return Long.compare(a.UID, b.UID); //lower user id is first
-        });
-    }
-
-    public void InsertWithTimestamp(int uId, String pId, long timestamp) {
+    public void Insert(int uId, String pId, String id) {
         if (map.get(pId) == null) {
             System.err.println("Error! couldn't locate parent");
             return;
         }
-        BlockNode newNode = new BlockNode(uId, pId, timestamp);
+
+        BlockNode newNode;
+
+        if (id == null) {
+            // Local insert → generate ID
+            newNode = new BlockNode(uId, pId);
+        } else {
+            // Remote insert → preserve ID
+            newNode = new BlockNode(uId, pId, id);
+        }
+
+        if (map.containsKey(newNode.ID)) return;
+
         map.put(newNode.ID, newNode);
+
         List<BlockNode> children = mapChildren.computeIfAbsent(pId, k -> new ArrayList<>());
         children.add(newNode);
-        children.sort((a, b) -> {
-            if (b.timestamp != a.timestamp)
-                return Long.compare(b.timestamp, a.timestamp);
-            return Long.compare(a.UID, b.UID);
-        });
+
+        // Sort AFTER insert
+        sortChildren(children);
     }
 
     public void Delete(String Id){
@@ -99,6 +94,7 @@ public class BlockCRDT {
 
         List<BlockNode> siblings = mapChildren.computeIfAbsent(originalBlock.PID, k -> new ArrayList<>());
         siblings.add(newBlock);
+        sortChildren(siblings);
 
         CharCRDT old = originalBlock.content;
         CharCRDT newc = newBlock.content;
@@ -128,6 +124,11 @@ public class BlockCRDT {
         if(old != null)
             old.remove(block);
 
+        if (!map.containsKey(newPID)) {
+            System.out.println("New parent not found");
+            return;
+        }
+
         block.PID = newPID;
 
         List<BlockNode> newList = mapChildren.get(newPID);
@@ -136,6 +137,7 @@ public class BlockCRDT {
             mapChildren.put(newPID, newList);
         }
         newList.add(block);
+        sortChildren(newList);
     }
 
     public void copyBlock(String srcID, String newPID){
@@ -150,6 +152,7 @@ public class BlockCRDT {
 
         List<BlockNode> children = mapChildren.computeIfAbsent(newPID, k -> new ArrayList<>());
         children.add(newBlock);
+        sortChildren(children);
 
         for (CharNode node : source.content.map.values()) {
             if (!node.deleted) {
@@ -169,5 +172,23 @@ public class BlockCRDT {
                 to.content.Insert(node.uId, node.pId, node.letter);
             }
         }
+    }
+
+    private void sortChildren(List<BlockNode> children) {
+        children.sort((a, b) -> {
+            String[] aParts = a.ID.split(":");
+            String[] bParts = b.ID.split(":");
+
+            long aCounter = Long.parseLong(aParts[1]);
+            long bCounter = Long.parseLong(bParts[1]);
+
+            if (aCounter != bCounter)
+                return Long.compare(aCounter, bCounter); // smaller first
+
+            int aUID = Integer.parseInt(aParts[0]);
+            int bUID = Integer.parseInt(bParts[0]);
+
+            return Integer.compare(aUID, bUID);
+        });
     }
 }
