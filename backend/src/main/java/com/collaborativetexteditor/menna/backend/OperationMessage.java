@@ -1,5 +1,7 @@
+package com.collaborativetexteditor.menna.backend;
+
 public class OperationMessage{
-    private String type; //operation type, "INSERT_CHAR", "DELETE_CHAR", "INSERT_BLOCK", "DELETE_BLOCK"
+    private String type; //operation type, "INSERT_CHAR", "DELETE_CHAR", "INSERT_BLOCK", "DELETE_BLOCK", "JOIN". "LEAVE", "CURSOR_UPDATE"
     private String sessionCode;
     private int userID;
     private String charID;
