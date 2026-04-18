@@ -15,6 +15,8 @@ public class OperationMessage{
     private boolean italic;
     private String cursorBlockId;  // for cursor tracking
     private String cursorCharId;   //for cursor tracking
+    private String username;
+    private String cursorColor;
 
     public String getType() {
         return type;
@@ -126,5 +128,21 @@ public class OperationMessage{
 
     public void setCursorCharId(String cursorCharId) {
         this.cursorCharId = cursorCharId;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public String getCursorColor() {
+        return cursorColor;
+    }
+
+    public void setCursorColor(String cursorColor) {
+        this.cursorColor = cursorColor;
     }
 }
