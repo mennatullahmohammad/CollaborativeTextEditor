@@ -1,7 +1,8 @@
+package com.editor.crdt;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-
 public class CharCRDT {
     CharNode root;
     HashMap<String, CharNode> map;
@@ -23,6 +24,10 @@ public class CharCRDT {
         map = new HashMap<>();
         map.put(root.id, root); // so root is findable too
         mapChildren = new HashMap<>();
+    }
+
+    public String getRootID() {
+        return root.id;
     }
 
     public void Insert(int uId, String pId, char letter) {

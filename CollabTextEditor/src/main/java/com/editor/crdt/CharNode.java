@@ -1,3 +1,5 @@
+package com.editor.crdt;
+
 public class CharNode {
     int uId; //user id only 1-4
     long timestamp;

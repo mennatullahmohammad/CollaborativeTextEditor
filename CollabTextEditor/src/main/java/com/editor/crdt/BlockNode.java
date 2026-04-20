@@ -1,3 +1,5 @@
+package com.editor.crdt;
+
 public class BlockNode {
     int UID; //user id only 1-4
     String ID; //userId + timestamp
