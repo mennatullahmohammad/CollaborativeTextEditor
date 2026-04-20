@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.editor.ui.EditorController">
+    <top>
+        <ToolBar>
+            <Button text="Bold" fx:id="boldBtn" onAction="#onBold"/>
+            <Button text="Italic" fx:id="italicBtn" onAction="#onItalic"/>
+            <Separator/>
+            <Button text="Import" onAction="#onImport"/>
+            <Button text="Export" onAction="#onExport"/>
+        </ToolBar>
+    </top>
+
+    <center>
+        <TextArea fx:id="textArea"
+                  promptText="Start writing..."
+                  wrapText="true"
+                  style="-fx-font-size: 20px; -fx-font-family: 'lucida sans'; -fx-text-fill: #C2185B;"/>
+    </center>
+
+    <bottom>
+        <Label fx:id="statusLabel" text="Not connected" style="-fx-padding: 6px;"/>
+    </bottom>
+</BorderPane>
