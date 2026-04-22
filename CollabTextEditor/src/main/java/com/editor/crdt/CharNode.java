@@ -12,7 +12,16 @@ public class CharNode {
     static long counter = 0;
     //List<CharNode> children = new ArrayList<CharNode>();
 
+    public String getId() { return id; }
+    public String getpId() { return pId; }
+    public char getLetter() { return letter; }
+    public boolean isDeleted() { return deleted; }
+    public boolean isBold() { return bold; }
+    public boolean isItalic() { return italic; }
 
+    public void setDeleted(boolean deleted) { this.deleted = deleted; }
+    public void setBold(boolean bold) { this.bold = bold; }
+    public void setItalic(boolean italic) { this.italic = italic; }
     public CharNode(){ //default constructor for root
         uId = -1;
         timestamp = -1;

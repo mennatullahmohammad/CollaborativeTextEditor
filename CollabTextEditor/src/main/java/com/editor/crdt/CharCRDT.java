@@ -85,6 +85,18 @@ public class CharCRDT {
         return result;
     }
 
+    //get all non deleted nodes to apply bold/italic
+    public List<CharNode> getVisibleNodes() {
+        List<CharNode> allNodes = getOrderedChars();
+        List<CharNode> visible = new ArrayList<>();
+        for (CharNode node : allNodes) {
+            if (!node.isDeleted()) {
+                visible.add(node);
+            }
+        }
+        return visible;
+    }
+
     private void collectOrdered(CharNode node, List<CharNode> result) {
         List<CharNode> children = mapChildren.get(node.id);
         if (children == null) return;

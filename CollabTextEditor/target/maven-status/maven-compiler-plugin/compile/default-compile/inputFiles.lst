@@ -2,5 +2,9 @@ C:\Users\mr201\Desktop\mariam uni\APT\CollaborativeTextEditor\CollabTextEditor\s
 C:\Users\mr201\Desktop\mariam uni\APT\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\crdt\BlockNode.java
 C:\Users\mr201\Desktop\mariam uni\APT\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\crdt\CharCRDT.java
 C:\Users\mr201\Desktop\mariam uni\APT\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\crdt\CharNode.java
+C:\Users\mr201\Desktop\mariam uni\APT\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\crdt\CRDTmapper.java
+C:\Users\mr201\Desktop\mariam uni\APT\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\model\OperationMessage.java
+C:\Users\mr201\Desktop\mariam uni\APT\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\model\SessionState.java
 C:\Users\mr201\Desktop\mariam uni\APT\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\ui\EditorController.java
+C:\Users\mr201\Desktop\mariam uni\APT\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\ui\JoinController.java
 C:\Users\mr201\Desktop\mariam uni\APT\CollaborativeTextEditor\CollabTextEditor\src\main\java\MainApp.java

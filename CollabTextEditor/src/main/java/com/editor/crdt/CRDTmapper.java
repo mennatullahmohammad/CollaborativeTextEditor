@@ -1,5 +1,6 @@
 package com.editor.crdt;
 import com.editor.model.OperationMessage;
+import java.util.List;
 
 public class CRDTmapper {
     private BlockCRDT blockCRDT;
@@ -44,4 +45,29 @@ public class CRDTmapper {
         }
     }
 
+    public NodeInfo getNodeAt(int cursorPos) {
+        List<BlockNode> blocks = blockCRDT.getVisibleBlocks();
+        int currentPos = 0;
+
+        for (BlockNode block : blocks) {
+            List<CharNode> nodes = block.getContent().getVisibleNodes();
+            if (cursorPos >= currentPos && cursorPos <= currentPos + nodes.size()) {
+                return new NodeInfo(block, nodes, cursorPos - currentPos);
+            }
+            currentPos += nodes.size() + 1; //for the newline between blocks
+        }
+        return null;
+    }
+
+    public static class NodeInfo {
+        public final BlockNode block;
+        public final List<CharNode> nodes;
+        public final int posInBlock;
+
+        public NodeInfo(BlockNode block, List<CharNode> nodes, int posInBlock) {
+            this.block = block;
+            this.nodes = nodes;
+            this.posInBlock = posInBlock;
+        }
+    }
 }

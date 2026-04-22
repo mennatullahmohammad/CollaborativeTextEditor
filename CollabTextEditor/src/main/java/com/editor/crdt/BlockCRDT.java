@@ -64,6 +64,10 @@ public class BlockCRDT {
         }
     }
 
+    public String getRootID() {
+        return root.ID;
+    }
+
     public String getText() {
         StringBuilder result = new StringBuilder();
         List<BlockNode> blocks = getOrderedBlocks();
@@ -75,6 +79,29 @@ public class BlockCRDT {
             }
         }
         return result.toString();
+    }
+
+
+    //return not deleted blocks to apply maybe italic/bold
+    public List<BlockNode> getVisibleBlocks() {
+        List<BlockNode> ordered = getOrderedBlocks();
+        List<BlockNode> visible = new ArrayList<>();
+        for (BlockNode b : ordered) {
+            if (!b.deleted) visible.add(b);
+        }
+        return visible;
+    }
+
+    public String buildText() {
+        StringBuilder sb = new StringBuilder();
+        List<BlockNode> visible = getVisibleBlocks();
+        for (int i = 0; i < visible.size(); i++) {
+            sb.append(visible.get(i).content.buildText());
+            if (i < visible.size() - 1) {
+                sb.append("\n");
+            }
+        }
+        return sb.toString();
     }
 
     public void splitBlock(String blockID, String charID){

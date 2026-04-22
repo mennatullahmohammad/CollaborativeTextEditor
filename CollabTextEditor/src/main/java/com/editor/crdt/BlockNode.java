@@ -36,4 +36,9 @@ public class BlockNode {
         PID = null;
         content = new CharCRDT();
     }
+
+    public String getID() { return ID; }
+    public String getPID() { return PID; }
+    public boolean isDeleted() { return deleted; }
+    public CharCRDT getContent() { return content; }
 }
