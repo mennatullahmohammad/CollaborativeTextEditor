@@ -26,7 +26,7 @@ public class EditorController {
         textArea.setOnKeyTyped(event -> {
             String ch = event.getCharacter();
             if (ch.isEmpty() || ch.charAt(0) < 32) return; // ignore control chars-> alt, ctrl etc...
-            charCRDT.Insert(userId, lastParentId, ch.charAt(0));
+            charCRDT.Insert(userId, lastParentId, ch.charAt(0),null);
             // TODO: send insert operation over WebSocket
         });
 

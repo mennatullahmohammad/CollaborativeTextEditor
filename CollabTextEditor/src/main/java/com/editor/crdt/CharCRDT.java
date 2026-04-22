@@ -30,15 +30,18 @@ public class CharCRDT {
         return root.id;
     }
 
-    public void Insert(int uId, String pId, char letter) {
-        if (map.get(pId)==null){
+
+    public void Insert(int uId, String pId, char letter, String id) {
+        if (map.get(pId) == null) {
             System.err.println("Error! couldn't locate parent");
             return;
         }
-        CharNode newNode = new CharNode(uId, pId, letter);
-        if (map.containsKey(newNode.id)) return;
+
+        CharNode newNode;
+        newNode = new CharNode(uId, pId, letter, id);
+        if (map.containsKey(newNode.id)) return; //already exists
         map.put(newNode.id, newNode);
-        List<CharNode> children = mapChildren.computeIfAbsent(pId,k -> new ArrayList<>());
+        List<CharNode> children = mapChildren.computeIfAbsent(pId, k -> new ArrayList<>());
         children.add(newNode);
         sortChildren(children);
     }
@@ -98,7 +101,7 @@ public class CharCRDT {
             if (!n.deleted) lastId = n.id;
         }
         for (char c : text.toCharArray()) {
-            Insert(uId, lastId, c);
+            Insert(uId, lastId, c,null);
             List<CharNode> children = mapChildren.get(lastId);
             if (children != null && !children.isEmpty()) {
                 lastId = children.getLast().id;

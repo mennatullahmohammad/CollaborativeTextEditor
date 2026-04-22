@@ -21,17 +21,8 @@ public class BlockCRDT {
             System.err.println("Error! couldn't locate parent");
             return;
         }
-
         BlockNode newNode;
-
-        if (id == null) {
-            // Local insert → generate ID
-            newNode = new BlockNode(uId, pId);
-        } else {
-            // Remote insert → preserve ID
-            newNode = new BlockNode(uId, pId, id);
-        }
-
+        newNode = new BlockNode(uId, pId, id);
         if (map.containsKey(newNode.ID)) return;
 
         map.put(newNode.ID, newNode);
@@ -109,7 +100,7 @@ public class BlockCRDT {
             }
 
             if (move && !node.deleted) {
-                newBlock.content.Insert(node.uId, node.pId, node.letter);
+                newBlock.content.Insert(node.uId, node.pId, node.letter, null);
                 node.deleted = true;
             }
         }
@@ -158,7 +149,7 @@ public class BlockCRDT {
 
         for (CharNode node : source.content.map.values()) {
             if (!node.deleted) {
-                newBlock.content.Insert(node.uId, node.pId, node.letter);
+                newBlock.content.Insert(node.uId, node.pId, node.letter, null);
             }
         }
     }
@@ -171,7 +162,7 @@ public class BlockCRDT {
 
         for (CharNode node : from.content.map.values()) {
             if (!node.deleted) {
-                to.content.Insert(node.uId, node.pId, node.letter);
+                to.content.Insert(node.uId, node.pId, node.letter, null);
             }
         }
     }

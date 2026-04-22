@@ -12,17 +12,22 @@ public class CharNode {
     static long counter = 0;
     //List<CharNode> children = new ArrayList<CharNode>();
 
-    public CharNode(int uId, String parentId, char l ){ //uId is just the number (1-4) without timestamp
-        this.uId = uId;
-        id = uId + ":" + counter++;
-        pId=parentId;
-        letter=l;
-    }
+
     public CharNode(){ //default constructor for root
         uId = -1;
         timestamp = -1;
         id = "-1";
         pId = null;
         letter = '\0';
+    }
+    public CharNode(int uId, String parentId, char l, String existingID) {//for sent Nodes with existing IDs
+        this.uId = uId;
+        if(existingID==null){ //generates id
+            id = uId + ":" + counter++;
+        }else{
+            id = existingID; //already exist
+        }
+        pId = parentId;
+        letter = l;
     }
 }
