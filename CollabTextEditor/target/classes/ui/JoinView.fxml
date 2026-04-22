@@ -1,0 +1,28 @@
+<?xml version"1.0" encoding="UFT-8">
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+
+<VBox xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.editor.ui.JoinController"
+      alignment="CENTER"
+      spacing="15"
+      style="-fx-padding: 50px; -fx-background-color: #1e1e1e;"
+      prefwidth="400" prefHeight="300">
+
+    <Label text="Collaborative Text Editor"
+           style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: white;"/>
+    
+    <TextField fx:id="codeField"
+               promptText="Enter session code"
+               maxWidth="250"/>
+
+    <Button text="Join Session"
+            fx:id="joinBtn"
+            onAction="#handleJoinClicked"
+            maxWidth="250"/>
+
+    <Label fx:id="errorLabel"
+           style="-fx-text-fill: #e74c3c;"
+           text=""/>
+
+</VBOX>
