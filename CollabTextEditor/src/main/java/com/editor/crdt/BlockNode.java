@@ -1,3 +1,5 @@
+package com.editor.crdt;
+
 public class BlockNode {
     int UID; //user id only 1-4
     String ID; //userId + timestamp
@@ -9,14 +11,19 @@ public class BlockNode {
 
     public BlockNode(int uId, String parentId){
         UID = uId;
-        ID = UID + ":" + counter++;
+
         PID = parentId;
         content = new CharCRDT();
     }
 
     public BlockNode(int uId, String pId, String existingID) {
         this.UID = uId;
-        this.ID = existingID;
+        if(existingID==null){
+            ID = UID + ":" + counter++;
+        }
+        else{
+            this.ID = existingID;
+        }
         this.PID = pId;
         this.content = new CharCRDT();
         this.deleted = false;
