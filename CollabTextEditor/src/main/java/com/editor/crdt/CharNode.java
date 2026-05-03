@@ -17,7 +17,7 @@ public class CharNode {
     boolean bold = false;
     @JsonProperty("italic")
     boolean italic = false;
-    static long counter = 0;
+    //static long counter = 0;
     //List<CharNode> children = new ArrayList<CharNode>();
 
     public int getUId() { return uId; }
@@ -43,7 +43,8 @@ public class CharNode {
     public CharNode(int uId, String parentId, char l, String existingID) {//for sent Nodes with existing IDs
         this.uId = uId;
         if(existingID==null){ //generates id
-            id = uId + ":" + counter++;
+            //id = uId + ":" + counter++;
+            id = uId + ":" + System.currentTimeMillis();;
         }else{
             id = existingID; //already exist
         }
