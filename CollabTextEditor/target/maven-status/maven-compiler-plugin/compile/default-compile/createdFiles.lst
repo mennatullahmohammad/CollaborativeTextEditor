@@ -1,1 +1,3 @@
 MainApp.class
+com\editor\crdt\CRDTmapper.class
+com\editor\crdt\CRDTmapper$NodeInfo.class

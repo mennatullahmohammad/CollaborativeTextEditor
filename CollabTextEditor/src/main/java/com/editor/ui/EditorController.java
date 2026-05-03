@@ -1,11 +1,18 @@
 package com.editor.ui;
-import com.editor.crdt.CharCRDT;
+
+import com.editor.crdt.BlockCRDT;
+import com.editor.crdt.BlockNode;
+import com.editor.crdt.CRDTmapper;
 import com.editor.crdt.CharNode;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.stage.FileChooser;
+
 import java.io.*;
 import java.nio.file.*;
+import java.util.List;
 
 public class EditorController {
 
@@ -13,43 +20,143 @@ public class EditorController {
     @FXML private Label statusLabel;
     @FXML private Button boldBtn;
     @FXML private Button italicBtn;
+    private boolean boldActive = false;
+    private boolean italicActive = false;
 
-    private CharCRDT charCRDT = new CharCRDT();
+    private BlockCRDT blockCRDT = new BlockCRDT();
+    private CRDTmapper mapper = new CRDTmapper(blockCRDT);
     private int userId = 1; // hardcoded till integration
-    private String lastParentId; // tracks cursor position in CRDT
 
     @FXML
     public void initialize() {
-        lastParentId = charCRDT.getRootID(); // start after root
+        // Create first block
+        blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
 
         // Listen for typed characters
-        textArea.setOnKeyTyped(event -> {
-            String ch = event.getCharacter();
-            if (ch.isEmpty() || ch.charAt(0) < 32) return; // ignore control chars-> alt, ctrl etc...
-            charCRDT.Insert(userId, lastParentId, ch.charAt(0));
-            // TODO: send insert operation over WebSocket
-        });
+        textArea.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            KeyCode code = event.getCode();
 
-        // Listen for backspace
-        textArea.setOnKeyPressed(event -> {
-            switch (event.getCode()) {
-                case BACK_SPACE -> {
-                    // TODO: find the CharNode at cursor and call charCRDT.setDelete(node, true)
+            // Listen for backspace
+            if (code == KeyCode.BACK_SPACE) {
+                int cursorPos = textArea.getCaretPosition();
+                if (cursorPos > 0) {
+                    handleDelete(cursorPos);
+                    refreshView(cursorPos - 1);
+                    // TODO: send delete op over WebSocket
                 }
+                event.consume();
+
+            } else if (code == KeyCode.ENTER) {
+                int cursorPos = textArea.getCaretPosition();
+                handleEnter(cursorPos);
+                refreshView(cursorPos + 1);
+                // TODO: send split op over WebSocket
+                event.consume();
+
+            } else if (code == KeyCode.SPACE) {
+                int cursorPos = textArea.getCaretPosition();
+                handleInsert(' ', cursorPos);
+                refreshView(cursorPos + 1);
+                // TODO: send insert op over WebSocket
+                event.consume();
             }
         });
+
+
+        textArea.addEventFilter(KeyEvent.KEY_TYPED, event -> {
+            String ch = event.getCharacter();
+            if (ch == null || ch.isEmpty()) return;
+            char c = ch.charAt(0);
+
+            // Skip control chars
+            if (c < 32 || c == 127) return;
+
+            int cursorPos = textArea.getCaretPosition();
+            handleInsert(c, cursorPos);
+            refreshView(cursorPos + 1);
+            // TODO: send insert op over WebSocket
+            event.consume();
+        });
+    }
+
+    private void handleInsert(char c, int cursorPos) {
+        CRDTmapper.NodeInfo info = mapper.getNodeAt(cursorPos);
+        if (info == null) return;
+
+        String parentId = info.posInBlock == 0
+                ? info.block.getContent().getRootID()
+                : info.nodes.get(info.posInBlock - 1).getId();
+
+        info.block.getContent().Insert(userId, parentId, c, null);
+    }
+
+    private void handleDelete(int cursorPos) {
+        CRDTmapper.NodeInfo info = mapper.getNodeAt(cursorPos);
+        if (info != null && info.posInBlock > 0) {
+            CharNode toDelete = info.nodes.get(info.posInBlock - 1);
+            info.block.getContent().setDelete(toDelete.getId(), true);
+            // TODO: send delete op over WebSocket
+        }
+    }
+
+    private void handleEnter(int cursorPos) {
+        CRDTmapper.NodeInfo info = mapper.getNodeAt(cursorPos);
+        if (info == null) return;
+
+        String splitCharId = info.posInBlock == 0
+                ? info.block.getContent().getRootID()
+                : info.nodes.get(info.posInBlock - 1).getId();
+
+        blockCRDT.splitBlock(info.block.getID(), splitCharId);
+    }
+
+    private void refreshView(int newCaretPos) {
+        List<BlockNode> blocks = blockCRDT.getVisibleBlocks();
+        StringBuilder text = new StringBuilder();
+
+        for (int i = 0; i < blocks.size(); i++) {
+            List<CharNode> nodes = blocks.get(i).getContent().getVisibleNodes();
+            for (CharNode node : nodes) {
+                text.append(node.getLetter());
+            }
+            if (i < blocks.size() - 1) {
+                text.append("\n");
+            }
+        }
+
+        textArea.setText(text.toString());
+        textArea.positionCaret(Math.min(newCaretPos, text.length()));
     }
 
     @FXML
     public void onBold() {
-        // TODO: get selected CharNodes and call charCRDT.setBold(node, true)
-        System.out.println("Bold toggled");
+        toggleStyle(true);
     }
 
     @FXML
     public void onItalic() {
-        // TODO: get selected CharNodes and call charCRDT.setItalic(node, true)
-        System.out.println("Italic toggled");
+        toggleStyle(false);
+    }
+
+    private void toggleStyle(boolean isBold) {
+        IndexRange selection = textArea.getSelection();
+        if (selection.getLength() == 0) {
+            statusLabel.setText("Select text first");
+            return;
+        }
+
+        for (int i = selection.getStart(); i < selection.getEnd(); i++) {
+            CRDTmapper.NodeInfo info = mapper.getNodeAt(i + 1);
+            if (info != null && info.posInBlock > 0) {
+                CharNode node = info.nodes.get(info.posInBlock - 1);
+                if (isBold) info.block.getContent().setBold(node.getId(), !node.isBold());
+                else        info.block.getContent().setItalic(node.getId(), !node.isItalic());
+                // TODO: send format op over WebSocket
+            }
+        }
+
+        statusLabel.setText((isBold ? "Bold" : "Italic") + " toggled");
+        refreshView(textArea.getCaretPosition());
     }
 
     @FXML
@@ -60,8 +167,20 @@ public class EditorController {
         if (file == null) return;
         try {
             String content = Files.readString(file.toPath());
-            textArea.setText(content);
-            // TODO: convert content into CRDT insertions
+
+            // Reset document
+            blockCRDT = new BlockCRDT();
+            mapper = new CRDTmapper(blockCRDT);
+
+            String[] lines = content.split("\n", -1);
+            for (String line : lines) {
+                blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
+                List<BlockNode> visible = blockCRDT.getVisibleBlocks();
+                BlockNode newBlock = visible.get(visible.size() - 1);
+                newBlock.getContent().appendText(userId, line);
+            }
+
+            refreshView(0);
             statusLabel.setText("Imported: " + file.getName());
         } catch (IOException e) {
             statusLabel.setText("Import failed: " + e.getMessage());
@@ -75,7 +194,13 @@ public class EditorController {
         File file = fc.showSaveDialog(textArea.getScene().getWindow());
         if (file == null) return;
         try {
-            Files.writeString(file.toPath(), textArea.getText());
+            StringBuilder content = new StringBuilder();
+            List<BlockNode> blocks = blockCRDT.getVisibleBlocks();
+            for (int i = 0; i < blocks.size(); i++) {
+                content.append(blocks.get(i).getContent().buildText());
+                if (i < blocks.size() - 1) content.append("\n");
+            }
+            Files.writeString(file.toPath(), content.toString());
             statusLabel.setText("Exported: " + file.getName());
         } catch (IOException e) {
             statusLabel.setText("Export failed: " + e.getMessage());
