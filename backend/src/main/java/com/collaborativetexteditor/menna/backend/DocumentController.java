@@ -41,7 +41,7 @@ public class DocumentController {
     }
 
     @PutMapping("/{id}/save")
-    public ResponseEntity<DocumentEntity> saveCrdt(@PathVariable("id") String id, @RequestParam String crdtState){
+    public ResponseEntity<DocumentEntity> saveCrdt(@PathVariable("id") String id, @RequestBody String crdtState){
         Optional<DocumentEntity> doc = documentRepository.findById(id);
         if (doc.isEmpty()) return ResponseEntity.notFound().build();
         doc.get().setCrdtState(crdtState);

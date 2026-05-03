@@ -1,5 +1,7 @@
 package com.collaborativetexteditor.menna.backend;
 
+import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -7,6 +9,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class SessionManager{
     private static final String[] CURSOR_COLORS = {"red", "blue", "green", "purple"};
+
+    @Autowired
+    SessionRepository sessionRepository;
 
     public static class UserInfo {
         public int userId;
@@ -53,6 +58,12 @@ public class SessionManager{
         byEditorCode.put(editorCode, session);
         byViewerCode.put(viewerCode, session);
         return new String[]{editorCode, viewerCode};
+    }
+
+    public void createSessionWithCodes(String editorCode, String viewerCode){
+        Session session = new Session(editorCode, viewerCode);
+        byEditorCode.put(editorCode, session);
+        byViewerCode.put(viewerCode, session);
     }
 
     public UserInfo joinSession(String code){
@@ -109,7 +120,11 @@ public class SessionManager{
         return session;
     }
 
-    public boolean codeExists(String code) {
-        return byEditorCode.containsKey(code) || byViewerCode.containsKey(code);
+    @PostConstruct
+    public void loadSessionsFromDB(){
+        List<SessionDocument> sessions = sessionRepository.findAll();
+        for (SessionDocument session : sessions){
+            createSessionWithCodes(session.getEditorCode(), session.getViewerCode());
+        }
     }
 }
