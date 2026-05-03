@@ -1,10 +1,15 @@
 package com.editor.crdt;
-
+import com.fasterxml.jackson.annotation.JsonProperty;
 public class BlockNode {
+    @JsonProperty("UID")
     int UID; //user id only 1-4
+    @JsonProperty("ID")
     String ID; //userId + timestamp
+    @JsonProperty("PID")
     String PID;
+    @JsonProperty("deleted")
     boolean deleted = false;
+    @JsonProperty("content")
     CharCRDT content;
     static long counter = 0;
     //List<BlockNode> children = new ArrayList<BlockNode>(); ->not needed, list in block CRDT
