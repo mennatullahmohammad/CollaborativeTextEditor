@@ -17,6 +17,7 @@ public class OperationMessage{
     private String cursorCharId;   //for cursor tracking
     private String username;
     private String cursorColor;
+    private String crdtState;
 
     public String getType() {
         return type;
@@ -144,5 +145,13 @@ public class OperationMessage{
 
     public void setCursorColor(String cursorColor) {
         this.cursorColor = cursorColor;
+    }
+
+    public String getCrdtState() {
+        return crdtState;
+    }
+
+    public void setCrdtState(String crdtState) {
+        this.crdtState = crdtState;
     }
 }

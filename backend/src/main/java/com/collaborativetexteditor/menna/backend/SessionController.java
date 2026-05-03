@@ -30,9 +30,9 @@ public class SessionController {
 
     @PostMapping("/create")
     public ResponseEntity<Response> createSession(){
-        String[] codes = sessionManager.createSession();
         DocumentEntity documentEntity = new DocumentEntity("", "");
         documentRepository.save(documentEntity);
+        String[] codes = sessionManager.createSession(documentEntity.getId());
         SessionDocument sessionDocument = new SessionDocument(codes[0], codes[1], documentEntity.getId());
         sessionRepository.save(sessionDocument);
         Response createResponse = new Response(codes, documentEntity.getId());
