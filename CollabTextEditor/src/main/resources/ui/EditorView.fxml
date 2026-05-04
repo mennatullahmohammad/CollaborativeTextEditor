@@ -11,8 +11,8 @@
                 <Menu text="File">
                     <MenuItem text="New File"  onAction="#newFile"  />
                     <MenuItem text="Open File" onAction="#openFile"  />
-                    <MenuItem text="Rename File" />
-                    <MenuItem text="Delete File" />
+                    <MenuItem text="Rename File" onAction="#rename" />
+                    <MenuItem text="Delete File" onAction="#delete"/>
                     <SeparatorMenuItem/>
                     <MenuItem text="Import .txt" onAction="#onImport"/>
                     <MenuItem text="Export .txt" onAction="#onExport"/>

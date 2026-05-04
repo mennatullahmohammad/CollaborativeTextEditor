@@ -9,6 +9,7 @@ import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.FileChooser;
+import javafx.scene.control.TextInputDialog;
 
 import java.io.*;
 import java.nio.file.*;
@@ -211,7 +212,7 @@ public class EditorController {
 
     @FXML
     public void newFile() {
-        TextInputDialog dialog = new TextInputDialog("New Text File");
+        TextInputDialog dialog = new TextInputDialog("New");
         dialog.setTitle("New File");
         dialog.setHeaderText("Enter file name please <3 ");
         dialog.setGraphic(null);
@@ -239,4 +240,34 @@ public class EditorController {
         });
     }
 
+    @FXML
+    public void rename() {
+        TextInputDialog dialog = new TextInputDialog(fileName);
+        dialog.setTitle("Rename File");
+        dialog.setHeaderText("Enter new name for file:");
+        dialog.setGraphic(null);
+        dialog.showAndWait().ifPresent(name -> {
+            fileName = name;
+            statusLabel.setText("New file name " + name+" :)");
+            // TODO Nada: send rename request to server
+        });
+    }
+
+    @FXML
+    public void delete() {
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                "Delete \"" + fileName + "\"?", ButtonType.YES, ButtonType.NO);
+        confirm.setGraphic(null);
+        confirm.showAndWait().ifPresent(btn -> {
+            if (btn == ButtonType.YES) {
+                blockCRDT = new BlockCRDT(); //all history reset
+                mapper    = new CRDTmapper(blockCRDT);
+                blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
+                fileName = "New";
+                refreshView(0);
+                statusLabel.setText("File deleted :(");
+                // TODO Nada: send delete request to server
+            }
+        });
+    }
 }
