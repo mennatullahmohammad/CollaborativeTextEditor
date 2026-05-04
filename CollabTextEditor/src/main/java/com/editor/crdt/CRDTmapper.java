@@ -23,6 +23,13 @@ public class CRDTmapper {
                 block.content.setDelete(msg.getCharID(), true);
                 break;
             }
+            //for undo/ redo
+            case "UNDELETE_CHAR": {
+                BlockNode block = blockCRDT.getBlock(msg.getBlockID());
+                if (block == null) return;
+                block.content.setDelete(msg.getCharID(), false); //delete flag= false
+                break;
+            }
 
             case "FORMAT_CHAR": {
                 BlockNode block = blockCRDT.getBlock(msg.getBlockID());

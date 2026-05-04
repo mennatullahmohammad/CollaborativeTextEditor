@@ -15,6 +15,11 @@ import java.io.*;
 import java.nio.file.*;
 import java.util.List;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+import com.editor.model.UndoManager;
+import com.editor.model.OperationMessage;
+
 public class EditorController {
 
     @FXML private TextArea textArea;
@@ -25,6 +30,8 @@ public class EditorController {
     private boolean italicActive = false;
     private String fileName="file"; //TODO: put real name from back instead of placeholder
     private String  fileID= "1" ;//TODO: real file id integrate
+    private boolean isViewer = false; //TODO: Rana shofe lw di m7taga ttshabk bl back kda wala wd3aha eh fl dnya
+    private UndoManager undoManager = new UndoManager();
 
     private BlockCRDT blockCRDT = new BlockCRDT();
     private CRDTmapper mapper = new CRDTmapper(blockCRDT);
@@ -90,15 +97,55 @@ public class EditorController {
                 ? info.block.getContent().getRootID()
                 : info.nodes.get(info.posInBlock - 1).getId();
 
-        info.block.getContent().Insert(userId, parentId, c, null);
+        String newNodeId= info.block.getContent().Insert(userId, parentId, c, null);
+        if (newNodeId == null) return;
+
+        // redo first-> insert char
+        OperationMessage redo = new OperationMessage();
+        redo.setType("UNDELETE_CHAR");
+        redo.setUserID(userId);
+        redo.setBlockID(info.block.getID());
+        redo.setCharID(newNodeId);
+        redo.setParentID(parentId);
+        redo.setLetter(c);
+
+        // undo+ delete it from undo
+        OperationMessage undo = new OperationMessage();
+        undo.setType("DELETE_CHAR");
+        undo.setUserID(userId);
+        undo.setBlockID(info.block.getID());
+        undo.setCharID(newNodeId);
+
+        undoManager.record(undo, redo);
     }
 
     private void handleDelete(int cursorPos) {
         CRDTmapper.NodeInfo info = mapper.getNodeAt(cursorPos);
         if (info != null && info.posInBlock > 0) {
             CharNode toDelete = info.nodes.get(info.posInBlock - 1);
-            info.block.getContent().setDelete(toDelete.getId(), true);
-            // TODO: send delete op over WebSocket
+            String nodeId = toDelete.getId();
+            String parentId = toDelete.getpId();
+            char letter = toDelete.getLetter();
+
+            info.block.getContent().setDelete(nodeId, true);
+
+            // undo ->delete
+            OperationMessage undo = new OperationMessage();
+            undo.setType("UNDELETE_CHAR");
+            undo.setUserID(userId);
+            undo.setBlockID(info.block.getID());
+            undo.setCharID(nodeId);
+            undo.setParentID(parentId);
+            undo.setLetter(letter);
+
+            // redo
+            OperationMessage redo = new OperationMessage();
+            redo.setType("DELETE_CHAR");
+            redo.setUserID(userId);
+            redo.setBlockID(info.block.getID());
+            redo.setCharID(nodeId);
+
+            undoManager.record(undo, redo);
         }
     }
 
@@ -129,6 +176,30 @@ public class EditorController {
 
         textArea.setText(text.toString());
         textArea.positionCaret(Math.min(newCaretPos, text.length()));
+    }
+
+    @FXML
+    public void undo() {
+        if (!undoManager.canUndo()) {
+            statusLabel.setText("No changes to undo");
+            return;
+        }
+        OperationMessage op = undoManager.undo();
+        mapper.operation(op);
+        refreshView(textArea.getCaretPosition());
+        statusLabel.setText("Undo done");
+    }
+
+    @FXML
+    public void redo() {
+        if (!undoManager.canRedo()) {
+            statusLabel.setText("No action to redo");
+            return;
+        }
+        OperationMessage op = undoManager.redo();
+        mapper.operation(op);
+        refreshView(textArea.getCaretPosition());
+        statusLabel.setText("Redo done");
     }
 
     @FXML
@@ -184,6 +255,7 @@ public class EditorController {
             }
 
             refreshView(0);
+            fileName = file.getName();
             statusLabel.setText("Imported: " + file.getName());
         } catch (IOException e) {
             statusLabel.setText("Import failed: " + e.getMessage());

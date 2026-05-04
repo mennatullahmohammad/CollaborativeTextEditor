@@ -26,8 +26,8 @@
                 <Button text="Bold"   fx:id="boldBtn"   onAction="#onBold" styleClass="pink-button"/>
                 <Button text="Italic" fx:id="italicBtn" onAction="#onItalic" styleClass="pink-button"/>
                 <Separator/>
-                <Button text="Undo" styleClass="pink-button" />
-                <Button text="Redo"  styleClass="pink-button"/>
+                <Button text="Undo" onAction="#undo" styleClass="pink-button" />
+                <Button text="Redo" onAction="#redo" styleClass="pink-button"/>
             </ToolBar>
         </VBox>
     </top>
