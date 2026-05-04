@@ -35,11 +35,15 @@ public class EditorController {
     private BlockCRDT blockCRDT = new BlockCRDT();
     private CRDTmapper mapper = new CRDTmapper(blockCRDT);
     private int userId = 1; // TODO: Put real user id
+    // TODO: private EditorWebSocketClient client;
 
     @FXML
     public void initialize() {
         // Create first block
         blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
+
+        // TODO: Initialize WebSocket client if SessionState.sessionCode is not null
+        // TODO: Define onMessage handler to process incoming OperationMessages (insert, delete, split, format)
 
         // Listen for typed characters
         textArea.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
@@ -130,6 +134,8 @@ public class EditorController {
         undo.setCharID(newNodeId);
 
         undoManager.record(undo, redo);
+
+        // TODO: client.sendOp(redo); (Send insert operation to backend)
     }
 
     private void handleDelete(int cursorPos) {
@@ -159,6 +165,8 @@ public class EditorController {
             redo.setCharID(nodeId);
 
             undoManager.record(undo, redo);
+
+            // TODO: client.sendOp(redo); (Send delete operation to backend)
         }
     }
 
@@ -171,6 +179,12 @@ public class EditorController {
                 : info.nodes.get(info.posInBlock - 1).getId();
 
         blockCRDT.splitBlock(info.block.getID(), splitCharId);
+
+        // TODO: Send split operation to backend
+        // OperationMessage split = new OperationMessage();
+        // split.setType("SPLIT_BLOCK");
+        // ...
+        // client.sendOp(split);
     }
 
 
@@ -297,6 +311,11 @@ public class EditorController {
                 if (isBold) info.block.getContent().setBold(node.getId(), applyStyle);
                 else        info.block.getContent().setItalic(node.getId(), applyStyle);
                 // TODO: send format op over WebSocket
+                // OperationMessage format = new OperationMessage();
+                // format.setType(isBold ? "BOLD" : "ITALIC");
+                // format.setCharID(node.getId());
+                // ...
+                // client.sendOp(format);
             }
         }
 
@@ -412,6 +431,47 @@ public class EditorController {
                 statusLabel.setText("File deleted :(");
                 // TODO Nada: send delete request to server
             }
+        });
+    }
+
+    @FXML
+    public void showShareCodes() {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Share Codes");
+        alert.setHeaderText("Share these codes with collaborators:");
+        alert.setContentText(
+                "Editor code:  edit" + fileID + "\n\n" +
+                        "Viewer code:  view" + fileID + "\n\n" +
+                        "(Viewers can read but not edit files!!!)"
+        );
+        alert.setGraphic(null);
+        alert.showAndWait();
+        // TODO: replace with real codes from server
+    }
+
+    @FXML
+    public void joinSession() {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("Join Session");
+        dialog.setHeaderText("Enter share code :D");
+        dialog.setGraphic(null);
+        dialog.showAndWait().ifPresent(code -> {
+            if (code.startsWith("view")) {
+                isViewer = true;
+                textArea.setEditable(false);
+                boldBtn.setDisable(true);
+                italicBtn.setDisable(true);
+                statusLabel.setText("Joined as viewer!");
+            } else if (code.startsWith("edit")) {
+                isViewer = false;
+                textArea.setEditable(true);
+                boldBtn.setDisable(false);
+                italicBtn.setDisable(false);
+                statusLabel.setText("Joined as editor!");
+            } else {
+                statusLabel.setText("Invalid code.");
+            }
+            // TODO: send join request to server
         });
     }
 }

@@ -19,8 +19,8 @@
                     <MenuItem text="Export .txt" onAction="#onExport"/>
                 </Menu>
                 <Menu text="Collaboration">
-                    <MenuItem text="Show Share Codes" />
-                    <MenuItem text="Join Session" />
+                    <MenuItem text="Show Share Codes" onAction="#showShareCodes"/>
+                    <MenuItem text="Join Session" onAction="#joinSession"/>
                 </Menu>
             </MenuBar>
             <ToolBar>
