@@ -5,24 +5,41 @@
 <VBox xmlns:fx="http://javafx.com/fxml"
       fx:controller="com.editor.ui.JoinController"
       alignment="CENTER"
-      spacing="15"
-      style="-fx-padding: 50px; -fx-background-color: #1e1e1e;"
-      prefWidth="400" prefHeight="300">
+      spacing="14"
+      style="-fx-padding: 40px; -fx-background-color: #1e1e1e;"
+      prefWidth="420" prefHeight="420">
 
     <Label text="Collaborative Text Editor"
            style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: white;"/>
-    
+
+    <Separator style="-fx-background-color: #444;"/>
+
+    <Label text="Start a new session"
+           style="-fx-text-fill: #aaaaaa; -fx-font-size: 12px;"/>
+
+    <Button text="Create New Session"
+            fx:id="createBtn"
+            onAction="#handleCreate"
+            maxWidth="260"
+            style="-fx-font-size: 13px;"/>
+
+    <Separator style="-fx-background-color: #444;"/>
+
+    <Label text="Join an existing session"
+           style="-fx-text-fill: #aaaaaa; -fx-font-size: 12px;"/>
+
     <TextField fx:id="codeField"
                promptText="Enter session code"
-               maxWidth="250"/>
+               maxWidth="260"/>
 
     <Button text="Join Session"
             fx:id="joinBtn"
             onAction="#handleJoinClicked"
-            maxWidth="250"/>
+            maxWidth="260"
+            style="-fx-font-size: 13px;"/>
 
     <Label fx:id="errorLabel"
-           style="-fx-text-fill: #e74c3c;"
-           text=""/>
+           style="-fx-text-fill: #e74c3c; -fx-font-size: 12px;"
+           text="" wrapText="true" maxWidth="360"/>
 
 </VBox>

@@ -20,9 +20,51 @@ import java.net.http.HttpResponse;
 public class JoinController {
     @FXML private TextField codeField;
     @FXML private Button joinBtn;
+    @FXML private Button createBtn;
     @FXML private Label errorLabel;
 
     private final ObjectMapper mapper=new ObjectMapper();
+
+    @FXML
+    public void handleCreate(){
+        createBtn.setDisable(true);
+        errorLabel.setText("");
+
+        new Thread(()->{
+            try{
+                HttpClient client = HttpClient.newHttpClient();
+                HttpRequest request = HttpRequest.newBuilder()
+                        .uri(URI.create("http://localhost:8080/api/session/create"))
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build();
+                HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+                if(response.statusCode() != 200){
+                    Platform.runLater(()->{
+                        createBtn.setDisable(false);
+                        errorLabel.setText("Could not create session. Is the server running?");
+                    });
+                    return;
+                }
+
+                JsonNode json = mapper.readTree(response.body());
+                String editorCode = json.path("codes").get(0).asText();
+                String viewerCode = json.path("codes").get(1).asText();
+
+                Platform.runLater(()->{
+                    createBtn.setDisable(false);
+                    openEditorPage(editorCode, true, editorCode, viewerCode);
+                });
+
+            }catch(Exception e){
+                e.printStackTrace();
+                Platform.runLater(()->{
+                    createBtn.setDisable(false);
+                    errorLabel.setText("Could not connect to server. Is it running?");
+                });
+            }
+        }).start();
+    }
 
     @FXML
     public void handleJoinClicked(){
@@ -83,8 +125,9 @@ public class JoinController {
             Stage stage = (Stage) joinBtn.getScene().getWindow();
             stage.setScene(new Scene(loader.load(),900,650));
             stage.setTitle("Collaborative Text Editor — " + code);
-        }catch(IOException e){
-            errorLabel.setText("Failed to open editor.");
+        }catch(Exception e){
+            e.printStackTrace();
+            errorLabel.setText("Error: " + e.getMessage());
         }
     }
 

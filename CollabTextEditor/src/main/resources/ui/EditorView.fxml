@@ -27,8 +27,8 @@
                 <Button text="Bold"   fx:id="boldBtn"   onAction="#onBold" styleClass="pink-button"/>
                 <Button text="Italic" fx:id="italicBtn" onAction="#onItalic" styleClass="pink-button"/>
                 <Separator/>
-                <Button text="Undo" onAction="#undo" styleClass="pink-button" />
-                <Button text="Redo" onAction="#redo" styleClass="pink-button"/>
+                <Button text="Undo" fx:id="undoBtn" onAction="#onUndo" styleClass="pink-button" disable="true"/>
+                <Button text="Redo" fx:id="redoBtn" onAction="#onRedo" styleClass="pink-button" disable="true"/>
             </ToolBar>
         </VBox>
     </top>
@@ -47,7 +47,7 @@
                   prefWidth="150">
                 <Label text="Active Users"
                        style="-fx-font-weight: bold; -fx-text-fill: #880e4f; -fx-padding: 0 0 8 0;"/>
-                <ListView fx:id="userListView"/>
+                <ListView fx:id="usersList"/>
             </VBox>
         </HBox>
     </center>

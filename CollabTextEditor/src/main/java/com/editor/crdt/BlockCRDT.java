@@ -109,7 +109,7 @@ public class BlockCRDT {
         if(originalBlock == null)
             return;
 
-        BlockNode newBlock = new BlockNode(originalBlock.UID, originalBlock.PID);
+        BlockNode newBlock = new BlockNode(originalBlock.UID, originalBlock.PID, null);
         map.put(newBlock.ID, newBlock);
 
         List<BlockNode> siblings = mapChildren.computeIfAbsent(originalBlock.PID, k -> new ArrayList<>());

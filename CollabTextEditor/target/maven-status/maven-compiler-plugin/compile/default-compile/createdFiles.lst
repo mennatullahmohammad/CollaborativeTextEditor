@@ -5,12 +5,17 @@ com\editor\crdt\CRDTmapper.class
 com\editor\network\EditorWebSocketClient.class
 com\editor\model\UndoManager$Entry.class
 com\editor\crdt\CharCRDT.class
+com\editor\service\SessionAPI.class
 com\editor\crdt\BlockNode.class
 com\editor\ui\JoinController.class
 com\editor\crdt\CharNode.class
 com\editor\model\SessionState.class
+com\editor\service\DocumentAPI.class
 com\editor\crdt\CRDTmapper$NodeInfo.class
 com\editor\crdt\CRDTSerializer.class
+com\editor\service\FileHandler.class
+com\editor\service\SessionDocument.class
+com\editor\service\SessionResponse.class
 com\editor\model\OperationMessage.class
 com\editor\ui\EditorController.class
 com\editor\model\UndoManager.class
