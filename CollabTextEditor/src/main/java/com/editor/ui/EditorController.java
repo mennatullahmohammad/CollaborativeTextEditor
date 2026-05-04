@@ -36,7 +36,6 @@ public class EditorController {
     @FXML private Label sessionInfoLabel;
 
     private String fileName = "file";
-    private String fileID   = "1";
 
     private BlockCRDT blockCRDT = new BlockCRDT();
     private CRDTmapper mapper   = new CRDTmapper(blockCRDT);
