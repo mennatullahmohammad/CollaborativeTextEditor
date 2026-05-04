@@ -3,15 +3,33 @@
 <?import javafx.scene.control.*?>
 
 <BorderPane xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.editor.ui.EditorController">
+            fx:controller="com.editor.ui.EditorController"
+            stylesheets="@style.css">
     <top>
-        <ToolBar>
-            <Button text="Bold" fx:id="boldBtn" onAction="#onBold"/>
-            <Button text="Italic" fx:id="italicBtn" onAction="#onItalic"/>
-            <Separator/>
-            <Button text="Import" onAction="#onImport"/>
-            <Button text="Export" onAction="#onExport"/>
-        </ToolBar>
+        <VBox>
+            <MenuBar>
+                <Menu text="File">
+                    <MenuItem text="New File"  onAction="#newFile"  />
+                    <MenuItem text="Open File" onAction="#openFile"  />
+                    <MenuItem text="Rename File" />
+                    <MenuItem text="Delete File" />
+                    <SeparatorMenuItem/>
+                    <MenuItem text="Import .txt" onAction="#onImport"/>
+                    <MenuItem text="Export .txt" onAction="#onExport"/>
+                </Menu>
+                <Menu text="Collaboration">
+                    <MenuItem text="Show Share Codes" />
+                    <MenuItem text="Join Session" />
+                </Menu>
+            </MenuBar>
+            <ToolBar>
+                <Button text="Bold"   fx:id="boldBtn"   onAction="#onBold" styleClass="pink-button"/>
+                <Button text="Italic" fx:id="italicBtn" onAction="#onItalic" styleClass="pink-button"/>
+                <Separator/>
+                <Button text="Undo" styleClass="pink-button" />
+                <Button text="Redo"  styleClass="pink-button"/>
+            </ToolBar>
+        </VBox>
     </top>
 
     <center>

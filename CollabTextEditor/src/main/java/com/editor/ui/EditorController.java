@@ -22,10 +22,12 @@ public class EditorController {
     @FXML private Button italicBtn;
     private boolean boldActive = false;
     private boolean italicActive = false;
+    private String fileName="file"; //TODO: put real name from back instead of placeholder
+    private String  fileID= "1" ;//TODO: real file id integrate
 
     private BlockCRDT blockCRDT = new BlockCRDT();
     private CRDTmapper mapper = new CRDTmapper(blockCRDT);
-    private int userId = 1; // hardcoded till integration
+    private int userId = 1; // TODO: Put real user id
 
     @FXML
     public void initialize() {
@@ -206,4 +208,35 @@ public class EditorController {
             statusLabel.setText("Export failed: " + e.getMessage());
         }
     }
+
+    @FXML
+    public void newFile() {
+        TextInputDialog dialog = new TextInputDialog("New Text File");
+        dialog.setTitle("New File");
+        dialog.setHeaderText("Enter file name please <3 ");
+        dialog.setGraphic(null);
+        dialog.showAndWait().ifPresent(name -> {
+            blockCRDT = new BlockCRDT();
+            mapper    = new CRDTmapper(blockCRDT);
+            blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
+            fileName = name;
+            refreshView(0);
+            statusLabel.setText("New file added: " + name);
+            // TODO Nada: send create-file request to server
+        });
+    }
+
+    @FXML
+    public void openFile() {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("Open File");
+        dialog.setHeaderText("Enter file name to open <3");
+        dialog.setGraphic(null);
+        dialog.showAndWait().ifPresent(name -> {
+            fileName = name;
+            statusLabel.setText("Opening: " + name);
+            // TODO Nada: load file from server by name or u can change it to id if u want, whatever is easier
+        });
+    }
+
 }
