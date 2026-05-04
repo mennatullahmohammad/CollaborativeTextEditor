@@ -1,4 +1,4 @@
-<?xml version"1.0" encoding="UFT-8">
+<?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.control.*?>
 
@@ -7,7 +7,7 @@
       alignment="CENTER"
       spacing="15"
       style="-fx-padding: 50px; -fx-background-color: #1e1e1e;"
-      prefwidth="400" prefHeight="300">
+      prefWidth="400" prefHeight="300">
 
     <Label text="Collaborative Text Editor"
            style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: white;"/>
@@ -25,4 +25,4 @@
            style="-fx-text-fill: #e74c3c;"
            text=""/>
 
-</VBOX>
+</VBox>

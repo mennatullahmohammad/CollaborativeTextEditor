@@ -9,16 +9,30 @@
             <Button text="Bold" fx:id="boldBtn" onAction="#onBold"/>
             <Button text="Italic" fx:id="italicBtn" onAction="#onItalic"/>
             <Separator/>
+            <Button text="Undo" fx:id="undoBtn" onAction="#onUndo" disable="true"/>
+            <Button text="Redo" fx:id="redoBtn" onAction="#onRedo" disable="true"/>
+            <Separator/>
             <Button text="Import" onAction="#onImport"/>
             <Button text="Export" onAction="#onExport"/>
+            <Separator/>
+            <Label fx:id="sessionInfoLabel" style="-fx-text-fill: #555555; -fx-font-size: 11px;"/> 
         </ToolBar>
     </top>
 
     <center>
-        <TextArea fx:id="textArea"
+        <SplitPane dividerPositions="0.78">
+
+            <TextArea fx:id="textArea"
                   promptText="Start writing..."
                   wrapText="true"
                   style="-fx-font-size: 20px; -fx-font-family: 'lucida sans'; -fx-text-fill: #C2185B;"/>
+            
+            <VBox style="-fx-padding: 10px; -fx-background-color: #f5f5f5; -fx-spacing: 8px;">
+                <Label text="Active Users" style="-fx-font-weight: bold; -fx-font-size: 13px;"/>
+                <ListView fx:id="usersList" VBox.vgrow="ALWAYS"/>
+            </VBox>
+        </SplitPane>
+
     </center>
 
     <bottom>

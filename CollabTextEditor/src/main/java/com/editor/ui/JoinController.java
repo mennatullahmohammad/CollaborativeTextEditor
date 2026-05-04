@@ -1,6 +1,8 @@
 package com.editor.ui;
 
 import com.editor.model.SessionState;
+import com.fasterxml.jackson.databind.JsonNode; 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -20,6 +22,8 @@ public class JoinController {
     @FXML private Button joinBtn;
     @FXML private Label errorLabel;
 
+    private final ObjectMapper mapper=new ObjectMapper();
+
     @FXML
     public void handleJoinClicked(){
         String code = codeField.getText().trim();
@@ -33,38 +37,48 @@ public class JoinController {
         errorLabel.setText("");
 
         new Thread(()->{
-            boolean exists = validateSessionCode(code);
+            SessionInfo info =fetchSessionInfo(code);
             Platform.runLater(()->{
                 joinBtn.setDisable(false);
-                if(!exists){
+                if(info == null){
                     errorLabel.setText("Session not found. Check the code and try again.");
                     return;
                 }
-                //TODO: connect the webseocket and send join message
-                openEditorPage(code);
+
+                boolean isEditor=code.equals(info.editorCode);
+                openEditorPage(code, isEditor, info.editorCode, info.viewerCode);
             });
         }).start();
     }
 
-    private boolean validateSessionCode(String code){
+    private SessionInfo fetchSessionInfo(String code){
         try{
             HttpClient client = HttpClient.newHttpClient();
             HttpRequest request = HttpRequest.newBuilder()
-                                  .uri(URI.create("http://localhost:8080/api/session/" + code + "/exists"))
+                                  .uri(URI.create("http://localhost:8080/api/session/" + code + "/join"))
                                   .GET()
                                   .build();
             HttpResponse<String> response = client.send(request,HttpResponse.BodyHandlers.ofString());
-            return response.body().trim().equals("true");
+            if(response.statusCode()!=200) return null;
+
+            JsonNode json = mapper.readTree(response.body());
+            SessionInfo info=new SessionInfo();
+            info.editorCode=json.path("editorCode").asText();
+            info.viewerCode=json.path("viewerCode").asText();
+            info.documentId=json.path("documentId").asText();
+            return info;
         }catch(Exception e){
-            return false;
+            e.printStackTrace();
+            return null;
         }
     }
 
-    private void openEditorPage(String code){
+    private void openEditorPage(String code, boolean isEditor, String editorCode, String viewerCode){
         try{
             SessionState.sessionCode=code;
-            SessionState.isEditor=true;
-            
+            SessionState.isEditor=isEditor;
+            SessionState.editorCode=editorCode;
+            SessionState.viewerCode=viewerCode;
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/ui/EditorView.fxml"));
             Stage stage = (Stage) joinBtn.getScene().getWindow();
             stage.setScene(new Scene(loader.load(),900,650));
@@ -72,5 +86,11 @@ public class JoinController {
         }catch(IOException e){
             errorLabel.setText("Failed to open editor.");
         }
+    }
+
+    private static class SessionInfo{
+        String editorCode;
+        String viewerCode;
+        String documentId;
     }
 }
