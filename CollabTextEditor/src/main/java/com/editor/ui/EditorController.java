@@ -4,20 +4,25 @@ import com.editor.crdt.BlockCRDT;
 import com.editor.crdt.BlockNode;
 import com.editor.crdt.CRDTmapper;
 import com.editor.crdt.CharNode;
-import javafx.scene.web.WebView;
+import com.editor.model.OperationMessage;                                                                       
+import com.editor.model.SessionState;                                                                           
+import com.editor.model.UndoManager;                                                                            
+import com.editor.network.EditorWebSocketClient;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.FileChooser;
-import javafx.scene.control.TextInputDialog;
+import javafx.scene.web.WebView; 
 
-import java.io.*;
-import java.nio.file.*;
+import java.io.File;                                                                                            
+import java.io.IOException;                                                                                     
+import java.net.URI;                                                                                            
+import java.nio.file.Files;                                                                                     
+import java.util.LinkedHashMap;                                                                                 
 import java.util.List;
+import java.util.Map; 
 
-import com.editor.model.UndoManager;
-import com.editor.model.OperationMessage;
 
 public class EditorController {
     @FXML private WebView previewPane;
@@ -25,6 +30,9 @@ public class EditorController {
     @FXML private Label statusLabel;
     @FXML private Button boldBtn;
     @FXML private Button italicBtn;
+    @FXML private Button undoBtn;
+    @FXML private Button redoBtn;
+    @FXML private ListView<String> usersList;
     private boolean boldActive = false;
     private boolean italicActive = false;
     private String fileName="file"; //TODO: put real name from back instead of placeholder
