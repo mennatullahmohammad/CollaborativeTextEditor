@@ -116,7 +116,7 @@ public class CharCRDT {
             Insert(uId, lastId, c,null);
             List<CharNode> children = mapChildren.get(lastId);
             if (children != null && !children.isEmpty()) {
-                lastId = children.getLast().id;
+                lastId = children.get(children.size() - 1).id;
             }
         }
     }
