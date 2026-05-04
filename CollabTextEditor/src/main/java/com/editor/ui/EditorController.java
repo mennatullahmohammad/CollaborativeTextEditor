@@ -48,7 +48,7 @@ public class EditorController {
 
     @FXML
     public void initialize() {
-        blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
+        blockCRDT.Insert(0, blockCRDT.getRootID(), "0:0");
 
         if (sessionInfoLabel != null && SessionState.sessionCode != null) {
             sessionInfoLabel.setText("Session: " + SessionState.sessionCode +

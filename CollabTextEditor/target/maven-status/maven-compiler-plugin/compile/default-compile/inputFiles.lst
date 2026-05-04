@@ -11,6 +11,8 @@ C:\Users\STW\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\n
 C:\Users\STW\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\service\DocumentAPI.java
 C:\Users\STW\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\service\FileHandler.java
 C:\Users\STW\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\service\SessionAPI.java
+C:\Users\STW\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\service\SessionDocument.java
+C:\Users\STW\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\service\SessionResponse.java
 C:\Users\STW\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\ui\EditorController.java
 C:\Users\STW\CollaborativeTextEditor\CollabTextEditor\src\main\java\com\editor\ui\JoinController.java
 C:\Users\STW\CollaborativeTextEditor\CollabTextEditor\src\main\java\MainApp.java

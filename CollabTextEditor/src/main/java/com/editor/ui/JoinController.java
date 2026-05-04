@@ -10,7 +10,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import com.editor.service.SessionDocument;
 import javafx.stage.Stage;
 import java.io.IOException;
 import java.net.URI;
@@ -80,24 +79,23 @@ public class JoinController {
         errorLabel.setText("");
 
         new Thread(()->{
-            SessionInfo info =fetchSessionInfo(code);
-            Platform.runLater(()->{
-                joinBtn.setDisable(false);
-                if(info == null){
-                    errorLabel.setText("Session not found. Check the code and try again.");
-                    return;
-                }
-
-                boolean isEditor=code.equals(info.editorCode);
-                openEditorPage(code, isEditor, info.editorCode, info.viewerCode);
-            });
-
-        } catch (Exception e) {
-            Platform.runLater(() -> {
-                joinBtn.setDisable(false);
-                errorLabel.setText("Session not found");
-            });
-        }
+            try {
+                SessionInfo info = fetchSessionInfo(code);
+                Platform.runLater(()->{
+                    joinBtn.setDisable(false);
+                    if(info == null){
+                        errorLabel.setText("Session not found. Check the code and try again.");
+                        return;
+                    }
+                    boolean isEditor = code.equals(info.editorCode);
+                    openEditorPage(code, isEditor, info.editorCode, info.viewerCode);
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    joinBtn.setDisable(false);
+                    errorLabel.setText("Session not found");
+                });
+            }
         }).start();
     }
 
