@@ -1,6 +1,7 @@
 package com.editor.ui;
 
 import com.editor.model.SessionState;
+import com.editor.service.FileHandler;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -8,6 +9,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import com.editor.service.SessionDocument;
 import javafx.stage.Stage;
 import java.io.IOException;
 import java.net.URI;
@@ -32,32 +34,25 @@ public class JoinController {
         joinBtn.setDisable(true);
         errorLabel.setText("");
 
-        new Thread(()->{
-            boolean exists = validateSessionCode(code);
-            Platform.runLater(()->{
+        new Thread(()->{try {
+            SessionDocument doc = FileHandler.joinByCode(code);
+            boolean isEditor = code.equals(doc.editorCode);
+
+            Platform.runLater(() -> {
                 joinBtn.setDisable(false);
-                if(!exists){
-                    errorLabel.setText("Session not found. Check the code and try again.");
-                    return;
-                }
-                //TODO: connect the webseocket and send join message
+
+                SessionState.sessionCode = code;
+                SessionState.isEditor= isEditor;
                 openEditorPage(code);
             });
-        }).start();
-    }
 
-    private boolean validateSessionCode(String code){
-        try{
-            HttpClient client = HttpClient.newHttpClient();
-            HttpRequest request = HttpRequest.newBuilder()
-                                  .uri(URI.create("http://localhost:8080/api/session/" + code + "/exists"))
-                                  .GET()
-                                  .build();
-            HttpResponse<String> response = client.send(request,HttpResponse.BodyHandlers.ofString());
-            return response.body().trim().equals("true");
-        }catch(Exception e){
-            return false;
+        } catch (Exception e) {
+            Platform.runLater(() -> {
+                joinBtn.setDisable(false);
+                errorLabel.setText("Session not found");
+            });
         }
+        }).start();
     }
 
     private void openEditorPage(String code){
