@@ -1,5 +1,4 @@
 package com.editor.ui;
-
 import com.editor.crdt.BlockCRDT;
 import com.editor.crdt.BlockNode;
 import com.editor.crdt.CRDTmapper;
@@ -25,23 +24,22 @@ public class EditorController {
     @FXML private Label statusLabel;
     @FXML private Button boldBtn;
     @FXML private Button italicBtn;
-    private boolean boldActive = false;
-    private boolean italicActive = false;
+
     private String fileName="file"; //TODO: put real name from back instead of placeholder
     private String  fileID= "1" ;//TODO: real file id integrate
     private boolean isViewer = false; //TODO: Rana shofe lw di m7taga ttshabk bl back kda wala wd3aha eh fl dnya
     private UndoManager undoManager = new UndoManager();
-
     private BlockCRDT blockCRDT = new BlockCRDT();
     private CRDTmapper mapper = new CRDTmapper(blockCRDT);
     private int userId = 1; // TODO: Put real user id
+
     // TODO: private EditorWebSocketClient client;
+    @FXML private ListView<String> userListView;
 
     @FXML
     public void initialize() {
         // Create first block
         blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
-
         // TODO: Initialize WebSocket client if SessionState.sessionCode is not null
         // TODO: Define onMessage handler to process incoming OperationMessages (insert, delete, split, format)
 
@@ -105,7 +103,7 @@ public class EditorController {
             }
         });
     }
-
+    
     private void handleInsert(char c, int cursorPos) {
         CRDTmapper.NodeInfo info = mapper.getNodeAt(cursorPos);
         if (info == null) return;
