@@ -196,6 +196,8 @@ public class BlockCRDT {
 
     private void sortChildren(List<BlockNode> children) {
         children.sort((a, b) -> {
+            if (a.ID == null) return 1;
+            if (b.ID == null) return -1;
             String[] aParts = a.ID.split(":");
             String[] bParts = b.ID.split(":");
 
@@ -203,7 +205,7 @@ public class BlockCRDT {
             long bCounter = Long.parseLong(bParts[1]);
 
             if (aCounter != bCounter)
-                return Long.compare(aCounter, bCounter); // smaller first
+                return Long.compare(bCounter, aCounter); // bigger first
 
             int aUID = Integer.parseInt(aParts[0]);
             int bUID = Integer.parseInt(bParts[0]);

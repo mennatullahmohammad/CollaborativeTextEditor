@@ -451,4 +451,5 @@ public class EditorController {
         textArea.positionCaret(Math.min(newCaretPos, text.length()));
         updatePreview();
     }
+
 }

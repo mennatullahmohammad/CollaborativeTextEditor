@@ -132,7 +132,7 @@ public class CharCRDT {
             long bCounter = Long.parseLong(bParts[1]);
 
             if (aCounter != bCounter)
-                return Long.compare(aCounter, bCounter);
+                return Long.compare(bCounter, aCounter);
 
             int aUID = Integer.parseInt(aParts[0]);
             int bUID = Integer.parseInt(bParts[0]);
