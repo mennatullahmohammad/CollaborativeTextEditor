@@ -58,14 +58,14 @@ public class DocumentController {
         return ResponseEntity.notFound().build();
     }
 
-    @GetMapping("/{id}/export")
-    public ResponseEntity<String> exportDocument(@PathVariable String id) {
-        Optional<DocumentEntity> doc = documentRepository.findById(id);
-        if (doc.isEmpty()) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok()
-                .header("Content-Disposition", "attachment; filename=\"document.txt\"")
-                .body(doc.get().getCrdtState());
-    }
+//    @GetMapping("/{id}/export")
+//    public ResponseEntity<String> exportDocument(@PathVariable String id) {
+//        Optional<DocumentEntity> doc = documentRepository.findById(id);
+//        if (doc.isEmpty()) return ResponseEntity.notFound().build();
+//        return ResponseEntity.ok()
+//                .header("Content-Disposition", "attachment; filename=\"document.txt\"")
+//                .body(doc.get().getCrdtState());
+//    }
 
     @PostMapping("/{id}/import")
     public ResponseEntity<DocumentEntity> importDocument(
