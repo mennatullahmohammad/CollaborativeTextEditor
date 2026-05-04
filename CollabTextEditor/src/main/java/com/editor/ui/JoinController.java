@@ -34,7 +34,7 @@ public class JoinController {
             try{
                 HttpClient client = HttpClient.newHttpClient();
                 HttpRequest request = HttpRequest.newBuilder()
-                        .uri(URI.create("http://localhost:8080/api/session/create"))
+                        .uri(URI.create("https://july-bronco-exciting.ngrok-free.dev/api/session/create"))
                         .POST(HttpRequest.BodyPublishers.noBody())
                         .build();
                 HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
@@ -103,7 +103,7 @@ public class JoinController {
         try{
             HttpClient client = HttpClient.newHttpClient();
             HttpRequest request = HttpRequest.newBuilder()
-                                  .uri(URI.create("http://localhost:8080/api/session/" + code + "/join"))
+                                  .uri(URI.create("https://july-bronco-exciting.ngrok-free.dev/api/session/" + code + "/join"))
                                   .GET()
                                   .build();
             HttpResponse<String> response = client.send(request,HttpResponse.BodyHandlers.ofString());
