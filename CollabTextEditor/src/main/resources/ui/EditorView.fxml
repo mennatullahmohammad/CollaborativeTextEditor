@@ -34,6 +34,7 @@
     </top>
 
     <center>
+        <HBox>
         <SplitPane orientation="VERTICAL">
             <TextArea fx:id="textArea"
                       promptText="Start typing here..."
@@ -42,7 +43,13 @@
                       prefHeight="300"/>
             <WebView fx:id="previewPane" prefHeight="300"/>
         </SplitPane>
-
+            <VBox style="-fx-background-color: #fce4ec; -fx-padding: 10px;"
+                  prefWidth="150">
+                <Label text="Active Users"
+                       style="-fx-font-weight: bold; -fx-text-fill: #880e4f; -fx-padding: 0 0 8 0;"/>
+                <ListView fx:id="userListView"/>
+            </VBox>
+        </HBox>
     </center>
 
     <bottom>

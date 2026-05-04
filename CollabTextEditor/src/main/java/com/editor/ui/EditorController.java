@@ -38,8 +38,6 @@ public class EditorController {
     private BlockCRDT blockCRDT = new BlockCRDT();
     private CRDTmapper mapper = new CRDTmapper(blockCRDT);
     private int userId = 1; // TODO: Put real user id
-    private String editorCode = null;
-    private String viewerCode = null;
     // TODO: private EditorWebSocketClient client;
 
     @FXML
@@ -350,16 +348,6 @@ public class EditorController {
                 newBlock.getContent().appendText(userId, line);
             }
 
-            if (fileID != null) {
-                new Thread(() -> {
-                    try {
-                        FileHandler.saveFile(fileID, blockCRDT);
-                    } catch (Exception e) {
-                        javafx.application.Platform.runLater(() ->
-                                statusLabel.setText("Import saved but server sync failed."));
-                    }
-                }).start();
-            }
             refreshView(0);
             fileName = file.getName();
             statusLabel.setText("Imported: " + file.getName());
@@ -395,27 +383,13 @@ public class EditorController {
         dialog.setHeaderText("Enter file name please <3 ");
         dialog.setGraphic(null);
         dialog.showAndWait().ifPresent(name -> {
-            new Thread(()-> {
-            try {
-                String newId = FileHandler.createNewFile(name);
-                SessionResponse session = FileHandler.createNewSession();
-
-                javafx.application.Platform.runLater(() -> {
-                    fileID   = newId;
-                    viewerCode = (session.codes != null) && (session.codes.length) > 1 ? session.codes[1]: null;
-                    editorCode = (session.codes != null) && (session.codes.length) > 0 ? session.codes[0]: null;
-                    blockCRDT = new BlockCRDT();
-                    mapper    = new CRDTmapper(blockCRDT);
-                    blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
-                    fileName = name;
-                    refreshView(0);
-                    statusLabel.setText("New file created: " + name);
-                });
-            } catch (Exception e) {
-                javafx.application.Platform.runLater(() ->
-                        statusLabel.setText("Failed to create file: " + e.getMessage()));
-                }
-            }).start();
+            blockCRDT = new BlockCRDT();
+            mapper    = new CRDTmapper(blockCRDT);
+            blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
+            fileName = name;
+            refreshView(0);
+            statusLabel.setText("New file added: " + name);
+            // TODO Nada: send create-file request to server
         });
     }
 
@@ -423,26 +397,12 @@ public class EditorController {
     public void openFile() {
         TextInputDialog dialog = new TextInputDialog();
         dialog.setTitle("Open File");
-        dialog.setHeaderText("Enter file id to open <3");
+        dialog.setHeaderText("Enter file name to open <3");
         dialog.setGraphic(null);
-        dialog.showAndWait().ifPresent(id -> {
-            new Thread(() -> {
-                try {
-                    BlockCRDT loaded = FileHandler.openFile(id);
-                    javafx.application.Platform.runLater(() -> {
-                        fileID = id;
-                        blockCRDT= loaded;
-                        mapper= new CRDTmapper(blockCRDT);
-                        editorCode = null;
-                        viewerCode = null;
-                        refreshView(0);
-                        statusLabel.setText("Opened file: " +id);
-                    });
-                } catch (Exception e) {
-                    javafx.application.Platform.runLater(() ->
-                            statusLabel.setText("Failed to open file: " + e.getMessage()));
-                }
-            }).start();
+        dialog.showAndWait().ifPresent(name -> {
+            fileName = name;
+            statusLabel.setText("Opening: " + name);
+            // TODO Nada: load file from server by name or u can change it to id if u want, whatever is easier
         });
     }
 
@@ -453,22 +413,9 @@ public class EditorController {
         dialog.setHeaderText("Enter new name for file:");
         dialog.setGraphic(null);
         dialog.showAndWait().ifPresent(name -> {
-            if (fileID == null) {
-                statusLabel.setText("You must save the doc first");
-                return;
-            }
-            new Thread(() -> {
-                try {
-                    FileHandler.renameFile(fileID, name);
-                    javafx.application.Platform.runLater(() -> {
-                        fileName = name;
-                        statusLabel.setText("Renamed to: " + name);
-                    });
-                } catch (Exception e) {
-                    javafx.application.Platform.runLater(() ->
-                            statusLabel.setText("Rename failed: " + e.getMessage()));
-                }
-            }).start();
+            fileName = name;
+            statusLabel.setText("New file name " + name+" :)");
+            // TODO Nada: send rename request to server
         });
     }
 
@@ -479,26 +426,13 @@ public class EditorController {
         confirm.setGraphic(null);
         confirm.showAndWait().ifPresent(btn -> {
             if (btn == ButtonType.YES) {
-                if (fileID != null) {
-                    String idToDelete = fileID;
-                    new Thread(() -> {
-                        try {
-                            FileHandler.deleteFile(idToDelete);
-                        } catch (Exception e) {
-                            javafx.application.Platform.runLater(() ->
-                                    statusLabel.setText("Server delete failed: " + e.getMessage()));
-                        }
-                    }).start();
-                }
-                fileID     = null;
-                editorCode = null;
-                viewerCode = null;
                 blockCRDT = new BlockCRDT(); //all history reset
                 mapper    = new CRDTmapper(blockCRDT);
                 blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
                 fileName = "New";
                 refreshView(0);
                 statusLabel.setText("File deleted :(");
+                // TODO Nada: send delete request to server
             }
         });
     }
@@ -517,19 +451,7 @@ public class EditorController {
         alert.showAndWait();
         // TODO: replace with real codes from server
     }
-    private void loadDocFromServer(String id) {
-        try {
-            BlockCRDT loaded = FileHandler.openFile(id);
-            this.blockCRDT = loaded;
-            this.mapper    = new CRDTmapper(blockCRDT);
-            refreshView(0);
-        } catch (Exception e) {
-            statusLabel.setText("Failed to load document");
-            blockCRDT = new BlockCRDT();
-            mapper    = new CRDTmapper(blockCRDT);
-            blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
-        }
-    }
+
     @FXML
     public void joinSession() {
         TextInputDialog dialog = new TextInputDialog();
@@ -537,29 +459,22 @@ public class EditorController {
         dialog.setHeaderText("Enter share code :D");
         dialog.setGraphic(null);
         dialog.showAndWait().ifPresent(code -> {
-            new Thread(() -> {
-                try {
-                    SessionDocument doc = FileHandler.joinByCode(code);
-                    boolean asEditor = code.equals(doc.editorCode);
-
-                    javafx.application.Platform.runLater(() -> {
-                        isViewer = !asEditor;
-                        textArea.setEditable(asEditor);
-                        boldBtn.setDisable(!asEditor);
-                        italicBtn.setDisable(!asEditor);
-
-                        fileID= doc.documentId;
-                        editorCode = doc.editorCode;
-                        viewerCode = doc.viewerCode;
-                        loadDocFromServer(fileID);
-                        statusLabel.setText(asEditor ? "Joined as editor!" : "Joined as viewer!");
-                    });
-                } catch (Exception e) {
-                    javafx.application.Platform.runLater(() ->
-                            statusLabel.setText("Invalid code or server error."));
-                }
-            }).start();
+            if (code.startsWith("view")) {
+                isViewer = true;
+                textArea.setEditable(false);
+                boldBtn.setDisable(true);
+                italicBtn.setDisable(true);
+                statusLabel.setText("Joined as viewer!");
+            } else if (code.startsWith("edit")) {
+                isViewer = false;
+                textArea.setEditable(true);
+                boldBtn.setDisable(false);
+                italicBtn.setDisable(false);
+                statusLabel.setText("Joined as editor!");
+            } else {
+                statusLabel.setText("Invalid code.");
+            }
+            // TODO: send join request to server
         });
     }
-
 }
