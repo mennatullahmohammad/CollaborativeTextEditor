@@ -4,33 +4,46 @@ import com.editor.crdt.BlockCRDT;
 import com.editor.crdt.BlockNode;
 import com.editor.crdt.CRDTmapper;
 import com.editor.crdt.CharNode;
+import javafx.scene.web.WebView;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.stage.FileChooser;
+import javafx.scene.control.TextInputDialog;
 
 import java.io.*;
 import java.nio.file.*;
 import java.util.List;
 
-public class EditorController {
+import com.editor.model.UndoManager;
+import com.editor.model.OperationMessage;
 
+public class EditorController {
+    @FXML private WebView previewPane;
     @FXML private TextArea textArea;
     @FXML private Label statusLabel;
     @FXML private Button boldBtn;
     @FXML private Button italicBtn;
     private boolean boldActive = false;
     private boolean italicActive = false;
+    private String fileName="file"; //TODO: put real name from back instead of placeholder
+    private String  fileID= "1" ;//TODO: real file id integrate
+    private boolean isViewer = false; //TODO: Rana shofe lw di m7taga ttshabk bl back kda wala wd3aha eh fl dnya
+    private UndoManager undoManager = new UndoManager();
 
     private BlockCRDT blockCRDT = new BlockCRDT();
     private CRDTmapper mapper = new CRDTmapper(blockCRDT);
-    private int userId = 1; // hardcoded till integration
+    private int userId = 1; // TODO: Put real user id
+    // TODO: private EditorWebSocketClient client;
 
     @FXML
     public void initialize() {
         // Create first block
         blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
+
+        // TODO: Initialize WebSocket client if SessionState.sessionCode is not null
+        // TODO: Define onMessage handler to process incoming OperationMessages (insert, delete, split, format)
 
         // Listen for typed characters
         textArea.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
@@ -77,6 +90,20 @@ public class EditorController {
             // TODO: send insert op over WebSocket
             event.consume();
         });
+        textArea.caretPositionProperty().addListener((obs, oldVal, newVal) -> {
+            int pos = newVal.intValue();
+            CRDTmapper.NodeInfo info = mapper.getNodeAt(pos);
+            if (info != null && info.posInBlock > 0) {
+                CharNode node = info.nodes.get(info.posInBlock - 1);
+                boldBtn.setStyle(node.isBold()
+                        ? "-fx-background-color: #90CAF9; -fx-font-weight: bold;" : "");
+                italicBtn.setStyle(node.isItalic()
+                        ? "-fx-background-color: #90CAF9; -fx-font-style: italic;" : "");
+            } else {
+                boldBtn.setStyle("");
+                italicBtn.setStyle("");
+            }
+        });
     }
 
     private void handleInsert(char c, int cursorPos) {
@@ -87,15 +114,59 @@ public class EditorController {
                 ? info.block.getContent().getRootID()
                 : info.nodes.get(info.posInBlock - 1).getId();
 
-        info.block.getContent().Insert(userId, parentId, c, null);
+        String newNodeId= info.block.getContent().Insert(userId, parentId, c, null);
+        if (newNodeId == null) return;
+
+        // redo first-> insert char
+        OperationMessage redo = new OperationMessage();
+        redo.setType("UNDELETE_CHAR");
+        redo.setUserID(userId);
+        redo.setBlockID(info.block.getID());
+        redo.setCharID(newNodeId);
+        redo.setParentID(parentId);
+        redo.setLetter(c);
+
+        // undo+ delete it from undo
+        OperationMessage undo = new OperationMessage();
+        undo.setType("DELETE_CHAR");
+        undo.setUserID(userId);
+        undo.setBlockID(info.block.getID());
+        undo.setCharID(newNodeId);
+
+        undoManager.record(undo, redo);
+
+        // TODO: client.sendOp(redo); (Send insert operation to backend)
     }
 
     private void handleDelete(int cursorPos) {
         CRDTmapper.NodeInfo info = mapper.getNodeAt(cursorPos);
         if (info != null && info.posInBlock > 0) {
             CharNode toDelete = info.nodes.get(info.posInBlock - 1);
-            info.block.getContent().setDelete(toDelete.getId(), true);
-            // TODO: send delete op over WebSocket
+            String nodeId = toDelete.getId();
+            String parentId = toDelete.getpId();
+            char letter = toDelete.getLetter();
+
+            info.block.getContent().setDelete(nodeId, true);
+
+            // undo ->delete
+            OperationMessage undo = new OperationMessage();
+            undo.setType("UNDELETE_CHAR");
+            undo.setUserID(userId);
+            undo.setBlockID(info.block.getID());
+            undo.setCharID(nodeId);
+            undo.setParentID(parentId);
+            undo.setLetter(letter);
+
+            // redo
+            OperationMessage redo = new OperationMessage();
+            redo.setType("DELETE_CHAR");
+            redo.setUserID(userId);
+            redo.setBlockID(info.block.getID());
+            redo.setCharID(nodeId);
+
+            undoManager.record(undo, redo);
+
+            // TODO: client.sendOp(redo); (Send delete operation to backend)
         }
     }
 
@@ -108,6 +179,58 @@ public class EditorController {
                 : info.nodes.get(info.posInBlock - 1).getId();
 
         blockCRDT.splitBlock(info.block.getID(), splitCharId);
+
+        // TODO: Send split operation to backend
+        // OperationMessage split = new OperationMessage();
+        // split.setType("SPLIT_BLOCK");
+        // ...
+        // client.sendOp(split);
+    }
+
+
+    private void updatePreview() {
+        List<BlockNode> blocks = blockCRDT.getVisibleBlocks();
+        StringBuilder html = new StringBuilder();
+        html.append("""
+                <html>
+                <body style='
+                    font-family: Raleway, sans-serif;
+                    font-size: 16px;
+                    padding: 12px;
+                    margin: 0;
+                    font-weight: 400;
+                    background: white;
+                    line-height: 1.6;
+                '>
+                """);
+
+        for (BlockNode block : blocks) {
+            html.append("<p style='margin:0; padding: 2px 0;'>");
+            List<CharNode> nodes = block.getContent().getVisibleNodes();
+            if (nodes.isEmpty()) {
+                html.append("&nbsp;");
+            } else {
+                for (CharNode node : nodes) {
+                    String open = "", close = "";
+                    if (node.isBold())   { open += "<b>";  close = "</b>"  + close; }
+                    if (node.isItalic()) { open += "<i>";  close = "</i>"  + close; }
+                    char c = node.getLetter();
+                    // esc HTML special chars
+                    String escaped = switch (c) {
+                        case '&'  -> "&amp;";
+                        case '<'  -> "&lt;";
+                        case '>'  -> "&gt;";
+                        case ' '  -> "&nbsp;";
+                        default   -> String.valueOf(c);
+                    };
+                    html.append(open).append(escaped).append(close);
+                }
+            }
+            html.append("</p>");
+        }
+
+        html.append("</body></html>");
+        previewPane.getEngine().loadContent(html.toString());
     }
 
     private void refreshView(int newCaretPos) {
@@ -126,6 +249,31 @@ public class EditorController {
 
         textArea.setText(text.toString());
         textArea.positionCaret(Math.min(newCaretPos, text.length()));
+        updatePreview();
+    }
+
+    @FXML
+    public void undo() {
+        if (!undoManager.canUndo()) {
+            statusLabel.setText("No changes to undo");
+            return;
+        }
+        OperationMessage op = undoManager.undo();
+        mapper.operation(op);
+        refreshView(textArea.getCaretPosition());
+        statusLabel.setText("Undo done");
+    }
+
+    @FXML
+    public void redo() {
+        if (!undoManager.canRedo()) {
+            statusLabel.setText("No action to redo");
+            return;
+        }
+        OperationMessage op = undoManager.redo();
+        mapper.operation(op);
+        refreshView(textArea.getCaretPosition());
+        statusLabel.setText("Redo done");
     }
 
     @FXML
@@ -144,20 +292,37 @@ public class EditorController {
             statusLabel.setText("Select text first");
             return;
         }
-
+        //if all chars are styled
+        boolean allStyled = true;
         for (int i = selection.getStart(); i < selection.getEnd(); i++) {
             CRDTmapper.NodeInfo info = mapper.getNodeAt(i + 1);
             if (info != null && info.posInBlock > 0) {
                 CharNode node = info.nodes.get(info.posInBlock - 1);
-                if (isBold) info.block.getContent().setBold(node.getId(), !node.isBold());
-                else        info.block.getContent().setItalic(node.getId(), !node.isItalic());
+                if (isBold && !node.isBold())   { allStyled = false; break; }
+                if (!isBold && !node.isItalic()) { allStyled = false; break; }
+            }
+        }
+
+        boolean applyStyle = !allStyled;
+        for (int i = selection.getStart(); i < selection.getEnd(); i++) {
+            CRDTmapper.NodeInfo info = mapper.getNodeAt(i + 1);
+            if (info != null && info.posInBlock > 0) {
+                CharNode node = info.nodes.get(info.posInBlock - 1);
+                if (isBold) info.block.getContent().setBold(node.getId(), applyStyle);
+                else        info.block.getContent().setItalic(node.getId(), applyStyle);
                 // TODO: send format op over WebSocket
+                // OperationMessage format = new OperationMessage();
+                // format.setType(isBold ? "BOLD" : "ITALIC");
+                // format.setCharID(node.getId());
+                // ...
+                // client.sendOp(format);
             }
         }
 
         statusLabel.setText((isBold ? "Bold" : "Italic") + " toggled");
         refreshView(textArea.getCaretPosition());
     }
+
 
     @FXML
     public void onImport() {
@@ -181,6 +346,7 @@ public class EditorController {
             }
 
             refreshView(0);
+            fileName = file.getName();
             statusLabel.setText("Imported: " + file.getName());
         } catch (IOException e) {
             statusLabel.setText("Import failed: " + e.getMessage());
@@ -205,5 +371,107 @@ public class EditorController {
         } catch (IOException e) {
             statusLabel.setText("Export failed: " + e.getMessage());
         }
+    }
+
+    @FXML
+    public void newFile() {
+        TextInputDialog dialog = new TextInputDialog("New");
+        dialog.setTitle("New File");
+        dialog.setHeaderText("Enter file name please <3 ");
+        dialog.setGraphic(null);
+        dialog.showAndWait().ifPresent(name -> {
+            blockCRDT = new BlockCRDT();
+            mapper    = new CRDTmapper(blockCRDT);
+            blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
+            fileName = name;
+            refreshView(0);
+            statusLabel.setText("New file added: " + name);
+            // TODO Nada: send create-file request to server
+        });
+    }
+
+    @FXML
+    public void openFile() {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("Open File");
+        dialog.setHeaderText("Enter file name to open <3");
+        dialog.setGraphic(null);
+        dialog.showAndWait().ifPresent(name -> {
+            fileName = name;
+            statusLabel.setText("Opening: " + name);
+            // TODO Nada: load file from server by name or u can change it to id if u want, whatever is easier
+        });
+    }
+
+    @FXML
+    public void rename() {
+        TextInputDialog dialog = new TextInputDialog(fileName);
+        dialog.setTitle("Rename File");
+        dialog.setHeaderText("Enter new name for file:");
+        dialog.setGraphic(null);
+        dialog.showAndWait().ifPresent(name -> {
+            fileName = name;
+            statusLabel.setText("New file name " + name+" :)");
+            // TODO Nada: send rename request to server
+        });
+    }
+
+    @FXML
+    public void deleteFile() {
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                "Delete \"" + fileName + "\"?", ButtonType.YES, ButtonType.NO);
+        confirm.setGraphic(null);
+        confirm.showAndWait().ifPresent(btn -> {
+            if (btn == ButtonType.YES) {
+                blockCRDT = new BlockCRDT(); //all history reset
+                mapper    = new CRDTmapper(blockCRDT);
+                blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
+                fileName = "New";
+                refreshView(0);
+                statusLabel.setText("File deleted :(");
+                // TODO Nada: send delete request to server
+            }
+        });
+    }
+
+    @FXML
+    public void showShareCodes() {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Share Codes");
+        alert.setHeaderText("Share these codes with collaborators:");
+        alert.setContentText(
+                "Editor code:  edit" + fileID + "\n\n" +
+                        "Viewer code:  view" + fileID + "\n\n" +
+                        "(Viewers can read but not edit files!!!)"
+        );
+        alert.setGraphic(null);
+        alert.showAndWait();
+        // TODO: replace with real codes from server
+    }
+
+    @FXML
+    public void joinSession() {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("Join Session");
+        dialog.setHeaderText("Enter share code :D");
+        dialog.setGraphic(null);
+        dialog.showAndWait().ifPresent(code -> {
+            if (code.startsWith("view")) {
+                isViewer = true;
+                textArea.setEditable(false);
+                boldBtn.setDisable(true);
+                italicBtn.setDisable(true);
+                statusLabel.setText("Joined as viewer!");
+            } else if (code.startsWith("edit")) {
+                isViewer = false;
+                textArea.setEditable(true);
+                boldBtn.setDisable(false);
+                italicBtn.setDisable(false);
+                statusLabel.setText("Joined as editor!");
+            } else {
+                statusLabel.setText("Invalid code.");
+            }
+            // TODO: send join request to server
+        });
     }
 }

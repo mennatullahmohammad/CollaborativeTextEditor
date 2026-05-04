@@ -6,10 +6,15 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.*;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class RawWebsocketHandler extends TextWebSocketHandler {
+
+    @Autowired
+    private DocumentRepository documentRepository;
+
     @Autowired
     private SessionManager sessionManager;
 
@@ -58,6 +63,14 @@ public class RawWebsocketHandler extends TextWebSocketHandler {
         ack.setCursorColor(user.cursorColor != null ? user.cursorColor : "none");
         sendTo(session, ack);
 
+        Optional<DocumentEntity> docById = documentRepository.findById(sessionManager.getSession(code).documentId);
+        if (docById.isPresent()) {
+            OperationMessage docMsg = new OperationMessage();
+            docMsg.setType("DOCUMENT_STATE");
+            docMsg.setCrdtState(docById.get().getCrdtState());
+            sendTo(session, docMsg);
+        }
+
         OperationMessage joined = new OperationMessage();
         joined.setType("USER_JOINED");
         joined.setUserID(user.userId);
@@ -78,7 +91,14 @@ public class RawWebsocketHandler extends TextWebSocketHandler {
 
         if (!sessionManager.isEditor(code, userId)) return;
 
-        broadcastAll(code, op);
+        Optional<DocumentEntity> docById = documentRepository.findById(sessionManager.getSession(code).documentId);
+        if (docById.isPresent() && op.getCrdtState() != null) {
+            DocumentEntity document = docById.get();
+            document.setCrdtState(op.getCrdtState());
+            document.setLastModified(java.time.LocalDateTime.now());
+            documentRepository.save(document);
+        }
+        broadcast(code, session.getId(), op);
     }
 
     private void handleCursor(WebSocketSession session, OperationMessage op) throws Exception {
@@ -100,6 +120,7 @@ public class RawWebsocketHandler extends TextWebSocketHandler {
             sessionManager.leaveSession(code, userId);
             Map<String, WebSocketSession> room = rooms.get(code);
             if (room != null) room.remove(session.getId());
+            if (room != null && room.isEmpty()) rooms.remove(code);
 
             OperationMessage left = new OperationMessage();
             left.setType("USER_LEFT");

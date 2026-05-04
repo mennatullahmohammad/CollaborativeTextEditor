@@ -31,10 +31,12 @@ public class SessionManager{
             public Map<Integer, UserInfo> editors = new ConcurrentHashMap<>();
             public Map<Integer, UserInfo> viewers = new ConcurrentHashMap<>();
             public int nextUserId = 1;
+            public String documentId;
 
-            public Session(String editorCode, String viewerCode) {
+            public Session(String editorCode, String viewerCode, String documentId) {
                 this.editorCode = editorCode;
                 this.viewerCode = viewerCode;
+                this.documentId = documentId;
             }
 
             public String getAvailableColor() {
@@ -51,17 +53,17 @@ public class SessionManager{
     private Map<String, Session> byEditorCode = new ConcurrentHashMap<>();
     private Map<String, Session> byViewerCode = new ConcurrentHashMap<>();
 
-    public String[] createSession(){
+    public String[] createSession(String documentId){
         String editorCode = UUID.randomUUID().toString().substring(0, 8);
         String viewerCode = UUID.randomUUID().toString().substring(0, 8);
-        Session session = new Session(editorCode, viewerCode);
+        Session session = new Session(editorCode, viewerCode, documentId);
         byEditorCode.put(editorCode, session);
         byViewerCode.put(viewerCode, session);
         return new String[]{editorCode, viewerCode};
     }
 
-    public void createSessionWithCodes(String editorCode, String viewerCode){
-        Session session = new Session(editorCode, viewerCode);
+    public void createSessionWithCodes(String editorCode, String viewerCode, String documentId){
+        Session session = new Session(editorCode, viewerCode, documentId);
         byEditorCode.put(editorCode, session);
         byViewerCode.put(viewerCode, session);
     }
@@ -124,7 +126,7 @@ public class SessionManager{
     public void loadSessionsFromDB(){
         List<SessionDocument> sessions = sessionRepository.findAll();
         for (SessionDocument session : sessions){
-            createSessionWithCodes(session.getEditorCode(), session.getViewerCode());
+            createSessionWithCodes(session.getEditorCode(), session.getViewerCode(), session.getDocumentId());
         }
     }
 }

@@ -1,36 +1,46 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.web.*?>
 
 <BorderPane xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.editor.ui.EditorController">
+            fx:controller="com.editor.ui.EditorController"
+            stylesheets="@style.css">
     <top>
-        <ToolBar>
-            <Button text="Bold" fx:id="boldBtn" onAction="#onBold"/>
-            <Button text="Italic" fx:id="italicBtn" onAction="#onItalic"/>
-            <Separator/>
-            <Button text="Undo" fx:id="undoBtn" onAction="#onUndo" disable="true"/>
-            <Button text="Redo" fx:id="redoBtn" onAction="#onRedo" disable="true"/>
-            <Separator/>
-            <Button text="Import" onAction="#onImport"/>
-            <Button text="Export" onAction="#onExport"/>
-            <Separator/>
-            <Label fx:id="sessionInfoLabel" style="-fx-text-fill: #555555; -fx-font-size: 11px;"/> 
-        </ToolBar>
+        <VBox>
+            <MenuBar>
+                <Menu text="File">
+                    <MenuItem text="New File"  onAction="#newFile"  />
+                    <MenuItem text="Open File" onAction="#openFile"  />
+                    <MenuItem text="Rename File" onAction="#rename" />
+                    <MenuItem text="Delete File" onAction="#deleteFile"/>
+                    <SeparatorMenuItem/>
+                    <MenuItem text="Import .txt" onAction="#onImport"/>
+                    <MenuItem text="Export .txt" onAction="#onExport"/>
+                </Menu>
+                <Menu text="Collaboration">
+                    <MenuItem text="Show Share Codes" onAction="#showShareCodes"/>
+                    <MenuItem text="Join Session" onAction="#joinSession"/>
+                </Menu>
+            </MenuBar>
+            <ToolBar>
+                <Button text="Bold"   fx:id="boldBtn"   onAction="#onBold" styleClass="pink-button"/>
+                <Button text="Italic" fx:id="italicBtn" onAction="#onItalic" styleClass="pink-button"/>
+                <Separator/>
+                <Button text="Undo" onAction="#undo" styleClass="pink-button" />
+                <Button text="Redo" onAction="#redo" styleClass="pink-button"/>
+            </ToolBar>
+        </VBox>
     </top>
 
     <center>
-        <SplitPane dividerPositions="0.78">
-
+        <SplitPane orientation="VERTICAL">
             <TextArea fx:id="textArea"
-                  promptText="Start writing..."
-                  wrapText="true"
-                  style="-fx-font-size: 20px; -fx-font-family: 'lucida sans'; -fx-text-fill: #C2185B;"/>
-            
-            <VBox style="-fx-padding: 10px; -fx-background-color: #f5f5f5; -fx-spacing: 8px;">
-                <Label text="Active Users" style="-fx-font-weight: bold; -fx-font-size: 13px;"/>
-                <ListView fx:id="usersList" VBox.vgrow="ALWAYS"/>
-            </VBox>
+                      promptText="Start typing here..."
+                      wrapText="true"
+                      style="-fx-font-size: 16px; -fx-font-family: 'Lucida Sans';"
+                      prefHeight="300"/>
+            <WebView fx:id="previewPane" prefHeight="300"/>
         </SplitPane>
 
     </center>

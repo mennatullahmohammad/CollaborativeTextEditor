@@ -31,19 +31,21 @@ public class CharCRDT {
     }
 
 
-    public void Insert(int uId, String pId, char letter, String id) {
+    public String Insert(int uId, String pId, char letter, String id) {
         if (map.get(pId) == null) {
             System.err.println("Error! couldn't locate parent");
-            return;
+            return null;
         }
 
         CharNode newNode;
         newNode = new CharNode(uId, pId, letter, id);
-        if (map.containsKey(newNode.id)) return; //already exists
+        if (map.containsKey(newNode.id)) return null; //already exists
         map.put(newNode.id, newNode);
         List<CharNode> children = mapChildren.computeIfAbsent(pId, k -> new ArrayList<>());
         children.add(newNode);
         sortChildren(children);
+        return newNode.id;
+
     }
 
     public void setDelete(String nodeId, boolean value){
