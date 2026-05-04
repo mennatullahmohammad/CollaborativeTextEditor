@@ -8,6 +8,9 @@ import com.editor.model.OperationMessage;
 import com.editor.model.SessionState;
 import com.editor.model.UndoManager;
 import com.editor.network.EditorWebSocketClient;
+import com.editor.service.FileHandler;
+import com.editor.service.SessionDocument;
+import com.editor.service.SessionResponse;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
@@ -40,6 +43,7 @@ public class EditorController {
     @FXML private Label sessionInfoLabel;
 
     private String fileName = "file";
+    private String fileID = null;
 
     private BlockCRDT blockCRDT = new BlockCRDT();
     private CRDTmapper mapper   = new CRDTmapper(blockCRDT);
@@ -85,7 +89,7 @@ public class EditorController {
                     else if (item.contains("(blue)"))   setStyle("-fx-text-fill: #1e88e5; -fx-font-weight: bold;");
                     else if (item.contains("(green)"))  setStyle("-fx-text-fill: #43a047; -fx-font-weight: bold;");
                     else if (item.contains("(purple)")) setStyle("-fx-text-fill: #8e24aa; -fx-font-weight: bold;");
-                    else                                setStyle("-fx-text-fill: #888888;"); // viewer
+                    else                                setStyle("-fx-text-fill: #888888;");
                 }
             }
         });
@@ -261,7 +265,6 @@ public class EditorController {
         CRDTmapper.NodeInfo info = mapper.getNodeAt(cursorPos);
         if (info == null) return;
 
-        // Create new block after current block
         String newBlockId = userId + ":" + System.currentTimeMillis();
         blockCRDT.Insert(userId, info.block.getID(), newBlockId);
 
@@ -272,19 +275,16 @@ public class EditorController {
         blockOp.setParentBlockId(info.block.getID());
         sendOp(blockOp);
 
-        // Move characters after cursor to new block
         List<CharNode> nodesToMove = info.nodes.subList(info.posInBlock, info.nodes.size());
         BlockNode newBlock = blockCRDT.getBlock(newBlockId);
 
         for (CharNode node : new ArrayList<>(nodesToMove)) {
-            // Delete from old block
             node.setDeleted(true);
             OperationMessage del = new OperationMessage();
             del.setType("DELETE_CHAR"); del.setUserID(userId);
             del.setBlockID(info.block.getID()); del.setCharID(node.getId());
             sendOp(del);
 
-            // Insert into new block
             newBlock.getContent().Insert(node.getUId(), node.getpId(), node.getLetter(), node.getId());
             OperationMessage ins = new OperationMessage();
             ins.setType("INSERT_CHAR"); ins.setUserID(node.getUId());
@@ -324,6 +324,8 @@ public class EditorController {
             mapper.operation(op);
         }
     }
+
+    // ─── Formatting ──────────────────────────────────────────────────────────
 
     @FXML public void onBold()   { toggleStyle(true);  }
     @FXML public void onItalic() { toggleStyle(false); }
@@ -366,6 +368,8 @@ public class EditorController {
         refreshView(textArea.getCaretPosition());
     }
 
+    // ─── File operations (merged from File 1 with real server calls) ──────────
+
     @FXML
     public void onImport() {
         FileChooser fc = new FileChooser();
@@ -374,16 +378,36 @@ public class EditorController {
         if (file == null) return;
         try {
             String content = Files.readString(file.toPath());
-            blockCRDT = new BlockCRDT(); mapper = new CRDTmapper(blockCRDT); undoManager.clear();
+            blockCRDT = new BlockCRDT();
+            mapper = new CRDTmapper(blockCRDT);
+            undoManager.clear();
+
             String[] lines = content.split("\n", -1);
             for (String line : lines) {
                 blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
                 List<BlockNode> visible = blockCRDT.getVisibleBlocks();
                 visible.get(visible.size() - 1).getContent().appendText(userId, line);
             }
-            refreshView(0); updateUndoButtons(); fileName = file.getName();
+
+            // Sync imported content to server if a file is open
+            if (fileID != null) {
+                new Thread(() -> {
+                    try {
+                        FileHandler.saveFile(fileID, blockCRDT);
+                    } catch (Exception e) {
+                        javafx.application.Platform.runLater(() ->
+                                statusLabel.setText("Import saved but server sync failed."));
+                    }
+                }).start();
+            }
+
+            refreshView(0);
+            updateUndoButtons();
+            fileName = file.getName();
             statusLabel.setText("Imported: " + file.getName());
-        } catch (IOException e) { statusLabel.setText("Import failed: " + e.getMessage()); }
+        } catch (IOException e) {
+            statusLabel.setText("Import failed: " + e.getMessage());
+        }
     }
 
     @FXML
@@ -401,32 +425,99 @@ public class EditorController {
             }
             Files.writeString(file.toPath(), content.toString());
             statusLabel.setText("Exported: " + file.getName());
-        } catch (IOException e) { statusLabel.setText("Export failed: " + e.getMessage()); }
+        } catch (IOException e) {
+            statusLabel.setText("Export failed: " + e.getMessage());
+        }
     }
 
     @FXML
     public void newFile() {
         TextInputDialog dialog = new TextInputDialog("New");
-        dialog.setTitle("New File"); dialog.setHeaderText("Enter file name please <3 "); dialog.setGraphic(null);
+        dialog.setTitle("New File");
+        dialog.setHeaderText("Enter file name please <3 ");
+        dialog.setGraphic(null);
         dialog.showAndWait().ifPresent(name -> {
-            blockCRDT = new BlockCRDT(); mapper = new CRDTmapper(blockCRDT);
-            blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
-            fileName = name; refreshView(0); statusLabel.setText("New file: " + name);
+            new Thread(() -> {
+                try {
+                    String newId = FileHandler.createNewFile(name);
+                    SessionResponse session = FileHandler.createNewSession();
+
+                    javafx.application.Platform.runLater(() -> {
+                        fileID = newId;
+                        SessionState.editorCode = (session.codes != null && session.codes.length > 0)
+                                ? session.codes[0] : null;
+                        SessionState.viewerCode = (session.codes != null && session.codes.length > 1)
+                                ? session.codes[1] : null;
+                        blockCRDT = new BlockCRDT();
+                        mapper    = new CRDTmapper(blockCRDT);
+                        undoManager.clear();
+                        blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
+                        fileName = name;
+                        refreshView(0);
+                        updateUndoButtons();
+                        statusLabel.setText("New file created: " + name);
+                    });
+                } catch (Exception e) {
+                    javafx.application.Platform.runLater(() ->
+                            statusLabel.setText("Failed to create file: " + e.getMessage()));
+                }
+            }).start();
         });
     }
 
     @FXML
     public void openFile() {
         TextInputDialog dialog = new TextInputDialog();
-        dialog.setTitle("Open File"); dialog.setHeaderText("Enter file name to open <3"); dialog.setGraphic(null);
-        dialog.showAndWait().ifPresent(name -> { fileName = name; statusLabel.setText("Opening: " + name); });
+        dialog.setTitle("Open File");
+        dialog.setHeaderText("Enter file id to open <3");
+        dialog.setGraphic(null);
+        dialog.showAndWait().ifPresent(id -> {
+            new Thread(() -> {
+                try {
+                    BlockCRDT loaded = FileHandler.openFile(id);
+                    javafx.application.Platform.runLater(() -> {
+                        fileID = id;
+                        blockCRDT = loaded;
+                        mapper = new CRDTmapper(blockCRDT);
+                        undoManager.clear();
+                        SessionState.editorCode = null;
+                        SessionState.viewerCode = null;
+                        refreshView(0);
+                        updateUndoButtons();
+                        statusLabel.setText("Opened file: " + id);
+                    });
+                } catch (Exception e) {
+                    javafx.application.Platform.runLater(() ->
+                            statusLabel.setText("Failed to open file: " + e.getMessage()));
+                }
+            }).start();
+        });
     }
 
     @FXML
     public void rename() {
         TextInputDialog dialog = new TextInputDialog(fileName);
-        dialog.setTitle("Rename File"); dialog.setHeaderText("Enter new name for file:"); dialog.setGraphic(null);
-        dialog.showAndWait().ifPresent(name -> { fileName = name; statusLabel.setText("Renamed to: " + name); });
+        dialog.setTitle("Rename File");
+        dialog.setHeaderText("Enter new name for file:");
+        dialog.setGraphic(null);
+        dialog.showAndWait().ifPresent(name -> {
+            if (fileID == null) {
+                statusLabel.setText("You must save the doc first");
+                return;
+            }
+            new Thread(() -> {
+                try {
+                    FileHandler.renameFile(fileID, name);
+                    javafx.application.Platform.runLater(() -> {
+                        fileName = name;
+                        statusLabel.setText("Renamed to: " + name);
+                    });
+                } catch (Exception e) {
+                    javafx.application.Platform.runLater(() ->
+                            statusLabel.setText("Rename failed: " + e.getMessage()));
+                }
+            }).start();
+        });
     }
 
     @FXML
@@ -436,9 +527,29 @@ public class EditorController {
         confirm.setGraphic(null);
         confirm.showAndWait().ifPresent(btn -> {
             if (btn == ButtonType.YES) {
-                blockCRDT = new BlockCRDT(); mapper = new CRDTmapper(blockCRDT);
+                // Fire server delete in background if a file is tracked
+                if (fileID != null) {
+                    String idToDelete = fileID;
+                    new Thread(() -> {
+                        try {
+                            FileHandler.deleteFile(idToDelete);
+                        } catch (Exception e) {
+                            javafx.application.Platform.runLater(() ->
+                                    statusLabel.setText("Server delete failed: " + e.getMessage()));
+                        }
+                    }).start();
+                }
+                fileID = null;
+                SessionState.editorCode = null;
+                SessionState.viewerCode = null;
+                blockCRDT = new BlockCRDT();
+                mapper    = new CRDTmapper(blockCRDT);
+                undoManager.clear();
                 blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
-                fileName = "New"; refreshView(0); statusLabel.setText("File deleted");
+                fileName = "New";
+                refreshView(0);
+                updateUndoButtons();
+                statusLabel.setText("File deleted :(");
             }
         });
     }
@@ -448,9 +559,28 @@ public class EditorController {
         String ec = SessionState.editorCode != null ? SessionState.editorCode : "N/A";
         String vc = SessionState.viewerCode != null ? SessionState.viewerCode : "N/A";
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Share Codes"); alert.setHeaderText("Share these codes with collaborators:");
-        alert.setContentText("Editor code:  " + ec + "\n\nViewer code:  " + vc + "\n\n(Viewers can read but not edit!)");
-        alert.setGraphic(null); alert.showAndWait();
+        alert.setTitle("Share Codes");
+        alert.setHeaderText("Share these codes with collaborators:");
+        alert.setContentText("Editor code:  " + ec + "\n\nViewer code:  " + vc +
+                "\n\n(Viewers can read but not edit!)");
+        alert.setGraphic(null);
+        alert.showAndWait();
+    }
+
+    private void loadDocFromServer(String id) {
+        try {
+            BlockCRDT loaded = FileHandler.openFile(id);
+            this.blockCRDT = loaded;
+            this.mapper    = new CRDTmapper(blockCRDT);
+            undoManager.clear();
+            refreshView(0);
+            updateUndoButtons();
+        } catch (Exception e) {
+            statusLabel.setText("Failed to load document");
+            blockCRDT = new BlockCRDT();
+            mapper    = new CRDTmapper(blockCRDT);
+            blockCRDT.Insert(userId, blockCRDT.getRootID(), null);
+        }
     }
 
     @FXML
@@ -488,8 +618,7 @@ public class EditorController {
 
         for (BlockNode block : blocks) {
             html.append("<p style='margin:0;padding:2px 0;'>");
-            
-            // Remote cursor at start of block
+
             for (Map.Entry<Integer, String> entry : userCursors.entrySet()) {
                 if (entry.getValue().equals(block.getContent().getRootID())) {
                     String color = activeUsers.get(entry.getKey());
@@ -504,8 +633,9 @@ public class EditorController {
             }
 
             List<CharNode> nodes = block.getContent().getVisibleNodes();
-            if (nodes.isEmpty()) { html.append("&nbsp;"); }
-            else {
+            if (nodes.isEmpty()) {
+                html.append("&nbsp;");
+            } else {
                 for (CharNode node : nodes) {
                     String open = "", close = "";
                     if (node.isBold())   { open += "<b>";  close = "</b>"  + close; }
@@ -517,7 +647,6 @@ public class EditorController {
                     };
                     html.append(open).append(escaped).append(close);
 
-                    // Remote cursor after this char
                     for (Map.Entry<Integer, String> entry : userCursors.entrySet()) {
                         if (entry.getValue().equals(node.getId())) {
                             String color = activeUsers.get(entry.getKey());
@@ -552,5 +681,4 @@ public class EditorController {
         }
         updatePreview();
     }
-
 }
