@@ -98,7 +98,7 @@ public class RawWebsocketHandler extends TextWebSocketHandler {
             document.setLastModified(java.time.LocalDateTime.now());
             documentRepository.save(document);
         }
-        broadcastAll(code, op);
+        broadcast(code, session.getId(), op);
     }
 
     private void handleCursor(WebSocketSession session, OperationMessage op) throws Exception {
@@ -120,6 +120,7 @@ public class RawWebsocketHandler extends TextWebSocketHandler {
             sessionManager.leaveSession(code, userId);
             Map<String, WebSocketSession> room = rooms.get(code);
             if (room != null) room.remove(session.getId());
+            if (room != null && room.isEmpty()) rooms.remove(code);
 
             OperationMessage left = new OperationMessage();
             left.setType("USER_LEFT");
