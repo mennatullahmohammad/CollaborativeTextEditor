@@ -417,7 +417,7 @@ public class EditorController {
     }
 
     @FXML
-    public void delete() {
+    public void deleteFile() {
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
                 "Delete \"" + fileName + "\"?", ButtonType.YES, ButtonType.NO);
         confirm.setGraphic(null);

@@ -13,7 +13,7 @@
                     <MenuItem text="New File"  onAction="#newFile"  />
                     <MenuItem text="Open File" onAction="#openFile"  />
                     <MenuItem text="Rename File" onAction="#rename" />
-                    <MenuItem text="Delete File" onAction="#delete"/>
+                    <MenuItem text="Delete File" onAction="#deleteFile"/>
                     <SeparatorMenuItem/>
                     <MenuItem text="Import .txt" onAction="#onImport"/>
                     <MenuItem text="Export .txt" onAction="#onExport"/>
