@@ -9,16 +9,20 @@ import com.editor.model.SessionState;
 import com.editor.model.UndoManager;
 import com.editor.network.EditorWebSocketClient;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.web.WebView;
 import javafx.stage.FileChooser;
+import javafx.stage.Stage;
 
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +48,7 @@ public class EditorController {
     private EditorWebSocketClient wsClient;
     private final UndoManager undoManager = new UndoManager();
     private final Map<Integer, String> activeUsers = new LinkedHashMap<>();
+    private final Map<Integer, String> userCursors = new LinkedHashMap<>();
 
     @FXML
     public void initialize() {
@@ -66,6 +71,24 @@ public class EditorController {
         if (SessionState.sessionCode != null && !SessionState.sessionCode.isEmpty()) {
             connectWebSocket();
         }
+
+        usersList.setCellFactory(list -> new ListCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setStyle("");
+                } else {
+                    setText(item);
+                    if      (item.contains("(red)"))    setStyle("-fx-text-fill: #e53935; -fx-font-weight: bold;");
+                    else if (item.contains("(blue)"))   setStyle("-fx-text-fill: #1e88e5; -fx-font-weight: bold;");
+                    else if (item.contains("(green)"))  setStyle("-fx-text-fill: #43a047; -fx-font-weight: bold;");
+                    else if (item.contains("(purple)")) setStyle("-fx-text-fill: #8e24aa; -fx-font-weight: bold;");
+                    else                                setStyle("-fx-text-fill: #888888;"); // viewer
+                }
+            }
+        });
 
         textArea.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             KeyCode code = event.getCode();
@@ -148,7 +171,9 @@ public class EditorController {
             case "CURSOR_UPDATE" -> {
                 activeUsers.computeIfPresent(op.getUserID(), (id, name) ->
                         name.replaceAll(" \\[at .*]$", "") + " [at block " + op.getCursorBlockId() + "]");
+                userCursors.put(op.getUserID(), op.getCursorCharId());
                 refreshUsersList();
+                updatePreview();
             }
             case "ERROR"        -> statusLabel.setText("Error: " + op.getUsername());
             case "DISCONNECTED" -> statusLabel.setText("Disconnected: " + op.getUsername());
@@ -235,10 +260,38 @@ public class EditorController {
     private void handleEnter(int cursorPos) {
         CRDTmapper.NodeInfo info = mapper.getNodeAt(cursorPos);
         if (info == null) return;
-        String splitCharId = info.posInBlock == 0
-                ? info.block.getContent().getRootID()
-                : info.nodes.get(info.posInBlock - 1).getId();
-        blockCRDT.splitBlock(info.block.getID(), splitCharId);
+
+        // Create new block after current block
+        String newBlockId = userId + ":" + System.currentTimeMillis();
+        blockCRDT.Insert(userId, info.block.getID(), newBlockId);
+
+        OperationMessage blockOp = new OperationMessage();
+        blockOp.setType("INSERT_BLOCK");
+        blockOp.setUserID(userId);
+        blockOp.setBlockID(newBlockId);
+        blockOp.setParentBlockId(info.block.getID());
+        sendOp(blockOp);
+
+        // Move characters after cursor to new block
+        List<CharNode> nodesToMove = info.nodes.subList(info.posInBlock, info.nodes.size());
+        BlockNode newBlock = blockCRDT.getBlock(newBlockId);
+
+        for (CharNode node : new ArrayList<>(nodesToMove)) {
+            // Delete from old block
+            node.setDeleted(true);
+            OperationMessage del = new OperationMessage();
+            del.setType("DELETE_CHAR"); del.setUserID(userId);
+            del.setBlockID(info.block.getID()); del.setCharID(node.getId());
+            sendOp(del);
+
+            // Insert into new block
+            newBlock.getContent().Insert(node.getUId(), node.getpId(), node.getLetter(), node.getId());
+            OperationMessage ins = new OperationMessage();
+            ins.setType("INSERT_CHAR"); ins.setUserID(node.getUId());
+            ins.setBlockID(newBlockId); ins.setCharID(node.getId());
+            ins.setParentID(node.getpId()); ins.setLetter(node.getLetter());
+            sendOp(ins);
+        }
     }
 
     @FXML
@@ -401,7 +454,17 @@ public class EditorController {
     }
 
     @FXML
-    public void joinSession() { statusLabel.setText("Use the join screen to join a session."); }
+    public void joinSession() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/ui/JoinView.fxml"));
+            Stage stage = (Stage) statusLabel.getScene().getWindow();
+            stage.setScene(new Scene(loader.load(), 450, 320));
+            stage.setTitle("Collaborative Text Editor");
+        } catch (IOException e) {
+            e.printStackTrace();
+            statusLabel.setText("Failed to load join screen");
+        }
+    }
 
     private void refreshUsersList() {
         if (usersList != null) usersList.getItems().setAll(activeUsers.values());
@@ -415,9 +478,31 @@ public class EditorController {
     private void updatePreview() {
         if (previewPane == null) return;
         List<BlockNode> blocks = blockCRDT.getVisibleBlocks();
-        StringBuilder html = new StringBuilder("<html><body style='font-family:sans-serif;font-size:16px;padding:12px;'>");
+        StringBuilder html = new StringBuilder("<html><head><style>");
+        html.append(".cursor { display: inline-block; width: 2px; height: 1.2em; vertical-align: middle; margin-left: -1px; margin-right: -1px; }");
+        html.append(".cursor-red { background-color: #e53935; }");
+        html.append(".cursor-blue { background-color: #1e88e5; }");
+        html.append(".cursor-green { background-color: #43a047; }");
+        html.append(".cursor-purple { background-color: #8e24aa; }");
+        html.append("</style></head><body style='font-family:sans-serif;font-size:16px;padding:12px;'>");
+
         for (BlockNode block : blocks) {
             html.append("<p style='margin:0;padding:2px 0;'>");
+            
+            // Remote cursor at start of block
+            for (Map.Entry<Integer, String> entry : userCursors.entrySet()) {
+                if (entry.getValue().equals(block.getContent().getRootID())) {
+                    String color = activeUsers.get(entry.getKey());
+                    String colorClass = "cursor-red";
+                    if (color != null) {
+                        if (color.contains("(blue)")) colorClass = "cursor-blue";
+                        else if (color.contains("(green)")) colorClass = "cursor-green";
+                        else if (color.contains("(purple)")) colorClass = "cursor-purple";
+                    }
+                    html.append("<span class='cursor ").append(colorClass).append("'></span>");
+                }
+            }
+
             List<CharNode> nodes = block.getContent().getVisibleNodes();
             if (nodes.isEmpty()) { html.append("&nbsp;"); }
             else {
@@ -431,6 +516,20 @@ public class EditorController {
                         case ' ' -> "&nbsp;"; default -> String.valueOf(c);
                     };
                     html.append(open).append(escaped).append(close);
+
+                    // Remote cursor after this char
+                    for (Map.Entry<Integer, String> entry : userCursors.entrySet()) {
+                        if (entry.getValue().equals(node.getId())) {
+                            String color = activeUsers.get(entry.getKey());
+                            String colorClass = "cursor-red";
+                            if (color != null) {
+                                if (color.contains("(blue)")) colorClass = "cursor-blue";
+                                else if (color.contains("(green)")) colorClass = "cursor-green";
+                                else if (color.contains("(purple)")) colorClass = "cursor-purple";
+                            }
+                            html.append("<span class='cursor ").append(colorClass).append("'></span>");
+                        }
+                    }
                 }
             }
             html.append("</p>");
@@ -446,8 +545,11 @@ public class EditorController {
             for (CharNode node : blocks.get(i).getContent().getVisibleNodes()) text.append(node.getLetter());
             if (i < blocks.size() - 1) text.append("\n");
         }
-        textArea.setText(text.toString());
-        textArea.positionCaret(Math.min(newCaretPos, text.length()));
+        String content = text.toString();
+        if (!content.equals(textArea.getText())) {
+            textArea.setText(content);
+            textArea.positionCaret(Math.min(newCaretPos, content.length()));
+        }
         updatePreview();
     }
 

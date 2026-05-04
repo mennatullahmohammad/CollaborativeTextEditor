@@ -44,7 +44,7 @@
             <WebView fx:id="previewPane" prefHeight="300"/>
         </SplitPane>
             <VBox style="-fx-background-color: #fce4ec; -fx-padding: 10px;"
-                  prefWidth="150">
+                  prefWidth="300">
                 <Label text="Active Users"
                        style="-fx-font-weight: bold; -fx-text-fill: #880e4f; -fx-padding: 0 0 8 0;"/>
                 <ListView fx:id="usersList"/>

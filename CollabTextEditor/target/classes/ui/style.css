@@ -42,6 +42,7 @@
     -fx-font-size: 16px;
     -fx-font-family: 'Lucida Sans';
     -fx-background-color: white;
+    -fx-display-caret: true;
 }
 
 .text-area .content {
