@@ -4,6 +4,7 @@ import com.editor.crdt.BlockCRDT;
 import com.editor.crdt.BlockNode;
 import com.editor.crdt.CRDTmapper;
 import com.editor.crdt.CharNode;
+import javafx.scene.web.WebView;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
@@ -15,13 +16,11 @@ import java.io.*;
 import java.nio.file.*;
 import java.util.List;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
 import com.editor.model.UndoManager;
 import com.editor.model.OperationMessage;
 
 public class EditorController {
-
+    @FXML private WebView previewPane;
     @FXML private TextArea textArea;
     @FXML private Label statusLabel;
     @FXML private Button boldBtn;
@@ -86,6 +85,20 @@ public class EditorController {
             refreshView(cursorPos + 1);
             // TODO: send insert op over WebSocket
             event.consume();
+        });
+        textArea.caretPositionProperty().addListener((obs, oldVal, newVal) -> {
+            int pos = newVal.intValue();
+            CRDTmapper.NodeInfo info = mapper.getNodeAt(pos);
+            if (info != null && info.posInBlock > 0) {
+                CharNode node = info.nodes.get(info.posInBlock - 1);
+                boldBtn.setStyle(node.isBold()
+                        ? "-fx-background-color: #90CAF9; -fx-font-weight: bold;" : "");
+                italicBtn.setStyle(node.isItalic()
+                        ? "-fx-background-color: #90CAF9; -fx-font-style: italic;" : "");
+            } else {
+                boldBtn.setStyle("");
+                italicBtn.setStyle("");
+            }
         });
     }
 
@@ -160,6 +173,52 @@ public class EditorController {
         blockCRDT.splitBlock(info.block.getID(), splitCharId);
     }
 
+
+    private void updatePreview() {
+        List<BlockNode> blocks = blockCRDT.getVisibleBlocks();
+        StringBuilder html = new StringBuilder();
+        html.append("""
+                <html>
+                <body style='
+                    font-family: Raleway, sans-serif;
+                    font-size: 16px;
+                    padding: 12px;
+                    margin: 0;
+                    font-weight: 400;
+                    background: white;
+                    line-height: 1.6;
+                '>
+                """);
+
+        for (BlockNode block : blocks) {
+            html.append("<p style='margin:0; padding: 2px 0;'>");
+            List<CharNode> nodes = block.getContent().getVisibleNodes();
+            if (nodes.isEmpty()) {
+                html.append("&nbsp;");
+            } else {
+                for (CharNode node : nodes) {
+                    String open = "", close = "";
+                    if (node.isBold())   { open += "<b>";  close = "</b>"  + close; }
+                    if (node.isItalic()) { open += "<i>";  close = "</i>"  + close; }
+                    char c = node.getLetter();
+                    // esc HTML special chars
+                    String escaped = switch (c) {
+                        case '&'  -> "&amp;";
+                        case '<'  -> "&lt;";
+                        case '>'  -> "&gt;";
+                        case ' '  -> "&nbsp;";
+                        default   -> String.valueOf(c);
+                    };
+                    html.append(open).append(escaped).append(close);
+                }
+            }
+            html.append("</p>");
+        }
+
+        html.append("</body></html>");
+        previewPane.getEngine().loadContent(html.toString());
+    }
+
     private void refreshView(int newCaretPos) {
         List<BlockNode> blocks = blockCRDT.getVisibleBlocks();
         StringBuilder text = new StringBuilder();
@@ -176,6 +235,7 @@ public class EditorController {
 
         textArea.setText(text.toString());
         textArea.positionCaret(Math.min(newCaretPos, text.length()));
+        updatePreview();
     }
 
     @FXML
@@ -218,13 +278,24 @@ public class EditorController {
             statusLabel.setText("Select text first");
             return;
         }
-
+        //if all chars are styled
+        boolean allStyled = true;
         for (int i = selection.getStart(); i < selection.getEnd(); i++) {
             CRDTmapper.NodeInfo info = mapper.getNodeAt(i + 1);
             if (info != null && info.posInBlock > 0) {
                 CharNode node = info.nodes.get(info.posInBlock - 1);
-                if (isBold) info.block.getContent().setBold(node.getId(), !node.isBold());
-                else        info.block.getContent().setItalic(node.getId(), !node.isItalic());
+                if (isBold && !node.isBold())   { allStyled = false; break; }
+                if (!isBold && !node.isItalic()) { allStyled = false; break; }
+            }
+        }
+
+        boolean applyStyle = !allStyled;
+        for (int i = selection.getStart(); i < selection.getEnd(); i++) {
+            CRDTmapper.NodeInfo info = mapper.getNodeAt(i + 1);
+            if (info != null && info.posInBlock > 0) {
+                CharNode node = info.nodes.get(info.posInBlock - 1);
+                if (isBold) info.block.getContent().setBold(node.getId(), applyStyle);
+                else        info.block.getContent().setItalic(node.getId(), applyStyle);
                 // TODO: send format op over WebSocket
             }
         }
@@ -232,6 +303,7 @@ public class EditorController {
         statusLabel.setText((isBold ? "Bold" : "Italic") + " toggled");
         refreshView(textArea.getCaretPosition());
     }
+
 
     @FXML
     public void onImport() {

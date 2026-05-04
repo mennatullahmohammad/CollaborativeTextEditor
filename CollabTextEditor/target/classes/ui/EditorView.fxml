@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.web.*?>
 
 <BorderPane xmlns:fx="http://javafx.com/fxml"
             fx:controller="com.editor.ui.EditorController"
@@ -33,10 +34,15 @@
     </top>
 
     <center>
-        <TextArea fx:id="textArea"
-                  promptText="Start writing..."
-                  wrapText="true"
-                  style="-fx-font-size: 20px; -fx-font-family: 'lucida sans'; -fx-text-fill: #C2185B;"/>
+        <SplitPane orientation="VERTICAL">
+            <TextArea fx:id="textArea"
+                      promptText="Start typing here..."
+                      wrapText="true"
+                      style="-fx-font-size: 16px; -fx-font-family: 'Lucida Sans';"
+                      prefHeight="300"/>
+            <WebView fx:id="previewPane" prefHeight="300"/>
+        </SplitPane>
+
     </center>
 
     <bottom>
