@@ -9,7 +9,7 @@ import retrofit2.converter.scalars.ScalarsConverterFactory;
 import java.io.IOException;
 
 public class FileHandler {
-    private static final String URL = "https://july-bronco-exciting.ngrok-free.dev";
+    private static final String URL ="https://july-bronco-exciting.ngrok-free.dev/api/session/";
     private static final DocumentAPI API;
     private static final SessionAPI sAPI;
 
